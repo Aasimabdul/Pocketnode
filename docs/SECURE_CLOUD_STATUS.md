@@ -1,25 +1,19 @@
-# PocketNode secure cloud implementation status
+# PocketNode 0.3.0 release candidate status
 
-This branch adds a native Android API backend foundation:
-- PBKDF2-HMAC-SHA256 password hashes with random salts (210,000 iterations).
-- In-memory sessions, HttpOnly/SameSite cookie, 30-minute rolling expiry, logout, and five-failure/five-minute IP throttling.
-- Storage Access Framework file listing, folder creation, rename, move and delete.
-- Streaming file reads and chunk-staged uploads with a declared 8 GiB ceiling.
+## Scope
+This candidate targets a **trusted local Wi-Fi network only**. It does not claim global HTTPS access.
 
-## Important status
+## Implemented in this branch
+- Android foreground hosting service with a persistent notification and Start/Stop controls.
+- Persisted Storage Access Framework folder selection and salted password verifier.
+- Same-origin website served by the phone, real login/session checks, and API-backed folder listing, folder creation, rename, delete, download, and chunked upload.
+- Selected-folder document-ID boundary checks; cross-origin API headers are not enabled.
+- Upload declared-size checks and no longer advertises unsupported HTTP byte ranges.
+- CI workflow to build a debug APK; a pushed v* tag publishes that APK as a GitHub Release.
 
-This is not production-ready and must not be exposed to the public internet. The backend is not yet wired to the Android server controls and credential setup UI, and browser API calls still need to replace demo-only website actions. Instrumentation and integration tests are required.
-
-The remote-access tunnel is not implemented in this branch. Until an authenticated encrypted outbound tunnel is integrated and verified, keep port 8080 on a trusted LAN only. Do not configure router port forwarding.
-
-Large-file transfer currently uses a temporary file and chunk staging. Browser-side resumable upload, reliable Content-Range download handling, range validation and cancellation UX still need end-to-end implementation and testing.
-
-## API outline
-
-- POST /api/login; POST /api/logout; GET /api/me
-- GET /api/files?parent=documentId
-- POST /api/folders; POST /api/rename; POST /api/move; POST /api/delete
-- GET /api/download?id=documentId
-- POST /api/upload/start; PUT /api/upload/chunk; POST /api/upload/finish; POST /api/upload/cancel
-
-Document IDs are Storage Access Framework provider IDs, not filesystem paths. Move support varies by storage provider.
+## Release gates still required
+- GitHub Actions build must pass; this connector cannot execute the Android build locally.
+- Install the APK on a real Android device and test start/stop, app backgrounding, Wi-Fi changes, browser login, folder boundary, upload/download, and storage providers.
+- The session cookie is not Secure because this local-only service is plain HTTP. Use only on a trusted Wi-Fi network; do not port-forward port 8080.
+- No outbound HTTPS tunnel is included. Do not label this candidate global-access ready.
+- SAF providers differ in support for move/rename and large files. Validate the target device and provider before claiming universal support.
