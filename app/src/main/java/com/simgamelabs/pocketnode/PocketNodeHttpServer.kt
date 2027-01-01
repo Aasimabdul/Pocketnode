@@ -52,7 +52,7 @@ class PocketNodeHttpServer(private val context: Context, private val credentials
                 s.uri == "/api/delete" && s.method == Method.POST -> { gateway.delete(body(s).getString("id")); json(Response.Status.OK, JSONObject().put("ok", true)) }
                 s.uri == "/api/download" && s.method == Method.GET -> download(s)
                 s.uri == "/api/upload/start" && s.method == Method.POST -> startUpload(s)
-                s.uri == "/api/upload/chunk" && s.method == Method.PUT -> uploadChunk(s)
+                s.uri == "/api/upload/chunk" && s.method == Method.POST -> uploadChunk(s)
                 s.uri == "/api/upload/finish" && s.method == Method.POST -> finishUpload(s)
                 s.uri == "/api/upload/cancel" && s.method == Method.POST -> cancelUpload(s)
                 else -> error(Response.Status.NOT_FOUND, "Not found")
@@ -133,7 +133,7 @@ class PocketNodeHttpServer(private val context: Context, private val credentials
         val file = uploads[id] ?: File(context.cacheDir, "pn-upload-$id.part")
         val tmp = HashMap<String, String>()
         s.parseBody(tmp)
-        val path = tmp["content"] ?: tmp["postData"] ?: error("Missing chunk body")
+        val path = tmp["chunk"] ?: tmp["content"] ?: error("Missing chunk body")
         val chunk = File(path)
         require(file.length() + chunk.length() <= meta.getLong("size")) { "Chunk exceeds declared upload size" }
         require(file.length() + chunk.length() <= 8L * 1024 * 1024 * 1024) { "Upload too large" }
