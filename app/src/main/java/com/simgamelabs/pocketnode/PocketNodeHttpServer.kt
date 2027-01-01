@@ -95,7 +95,15 @@ class PocketNodeHttpServer(
         return value.substringBefore(':').takeIf { it.isNotBlank() }
     }
 
-    private fun isAllowedHost(rawHost: String?): Boolean = isAllowedOriginHost(hostOnly(rawHost))
+    private fun isAllowedHost(rawHost: String?): Boolean {
+        val host = hostOnly(rawHost) ?: return false
+        if (publicOriginUri?.host?.equals(host, ignoreCase = true) == true) {
+            val raw = rawHost?.trim() ?: return false
+            val explicitPort = raw.substringAfterLast(':', "").toIntOrNull()
+            return !raw.contains(':') || explicitPort == 443
+        }
+        return isAllowedOriginHost(host)
+    }
 
     private fun isAllowedOrigin(origin: String, rawHost: String?): Boolean {
         val uri = try { URI(origin) } catch (_: Exception) { return false }
