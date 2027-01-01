@@ -222,15 +222,21 @@ private fun InfoRow(icon: androidx.compose.ui.graphics.vector.ImageVector, label
     }
 }
 
-private fun findLanIp(): String? = try {
-    val interfaces = java.net.NetworkInterface.getNetworkInterfaces()
-    while (interfaces.hasMoreElements()) {
-        val addresses = interfaces.nextElement().inetAddresses
-        while (addresses.hasMoreElements()) {
-            val address = addresses.nextElement()
-            if (!address.isLoopbackAddress && address is java.net.Inet4Address &&
-                (address.isSiteLocalAddress || address.hostAddress.startsWith("100.64."))) return address.hostAddress
+private fun findLanIp(): String? {
+    return try {
+        val interfaces = java.net.NetworkInterface.getNetworkInterfaces()
+        while (interfaces.hasMoreElements()) {
+            val addresses = interfaces.nextElement().inetAddresses
+            while (addresses.hasMoreElements()) {
+                val address = addresses.nextElement()
+                if (!address.isLoopbackAddress && address is java.net.Inet4Address &&
+                    (address.isSiteLocalAddress || address.hostAddress.startsWith("100.64."))) {
+                    return address.hostAddress
+                }
+            }
         }
+        null
+    } catch (_: Exception) {
+        null
     }
-    null
-} catch (_: Exception) { null }
+}
