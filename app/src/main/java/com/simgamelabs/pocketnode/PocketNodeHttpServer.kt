@@ -73,7 +73,7 @@ class PocketNodeHttpServer(private val context: Context, private val credentials
     private fun isAllowedHost(rawHost: String?): Boolean {
         val host = rawHost?.substringBefore(":")?.trim()?.lowercase() ?: return false
         if (host == "localhost") return true
-        if (!host.matches(Regex("[0-9]{1,3}(\\\\.[0-9]{1,3}){3}"))) return false
+        if (!host.all { it.isDigit() || it == '.' } || host.count { it == '.' } != 3) return false
         val octets = host.split(".").map { it.toIntOrNull() ?: return false }
         if (octets.any { it !in 0..255 }) return false
         return octets[0] == 10 || octets[0] == 127 ||
