@@ -2,11 +2,21 @@ package com.simgamelabs.pocketnode
 
 import android.content.Context
 import android.net.Uri
+import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.InputStream
 import java.io.OutputStream
+
+data class FileMetadata(
+    val id: String,
+    val name: String,
+    val mimeType: String,
+    val size: Long,
+    val modified: Long,
+    val directory: Boolean
+)
 
 class FolderGateway(private val context: Context, private val tree: Uri) {
     private val resolver = context.contentResolver
@@ -39,8 +49,35 @@ class FolderGateway(private val context: Context, private val tree: Uri) {
         return out
     }
 
+    fun metadata(id: String): FileMetadata? {
+        checkId(id)
+        val projection = arrayOf(
+            DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+            DocumentsContract.Document.COLUMN_MIME_TYPE,
+            DocumentsContract.Document.COLUMN_SIZE,
+            DocumentsContract.Document.COLUMN_LAST_MODIFIED
+        )
+        return resolver.query(doc(id), projection, null, null, null)?.use { c ->
+            if (!c.moveToFirst()) return@use null
+            val mime = c.getString(2) ?: "application/octet-stream"
+            FileMetadata(
+                id = c.getString(0) ?: id,
+                name = c.getString(1) ?: "download",
+                mimeType = mime,
+                size = if (c.isNull(3)) -1L else c.getLong(3),
+                modified = if (c.isNull(4)) 0L else c.getLong(4),
+                directory = mime == DocumentsContract.Document.MIME_TYPE_DIR
+            )
+        }
+    }
+
     fun rootId() = rootId
     fun open(id: String): InputStream { checkId(id); return resolver.openInputStream(doc(id)) ?: error("Cannot read file") }
+    fun openDescriptor(id: String): ParcelFileDescriptor? {
+        checkId(id)
+        return try { resolver.openFileDescriptor(doc(id), "r") } catch (_: Exception) { null }
+    }
 
     fun createFolder(parent: String, name: String): String {
         checkId(parent); safeName(name)
@@ -64,12 +101,21 @@ class FolderGateway(private val context: Context, private val tree: Uri) {
         check(DocumentsContract.deleteDocument(resolver, doc(id))) { "Delete failed" }
     }
 
-    fun move(id: String, destination: String): String {
-        checkId(id); checkId(destination); require(id != rootId) { "Cannot move selected root folder" }
-        val parent = id.substringBeforeLast('/', rootId)
+    fun move(id: String, destination: String, sourceParent: String? = null): String {
+        checkId(id); checkId(destination)
+        require(id != rootId) { "Cannot move selected root folder" }
+        val parent = sourceParent?.takeIf { it.isNotBlank() }?.also { checkId(it) }
+            ?: id.substringBeforeLast('/', rootId)
+        checkId(parent)
+        require(parent != destination) { "Item is already in that folder" }
+        require(id != destination && !destination.startsWith(id.trimEnd('/') + "/")) {
+            "Cannot move a folder into itself"
+        }
         return DocumentsContract.moveDocument(resolver, doc(id), doc(parent), doc(destination))
             ?.let { DocumentsContract.getDocumentId(it) } ?: error("This storage provider does not support moving files")
     }
+
+    fun verifyId(id: String) = checkId(id)
 
     private fun checkId(id: String) {
         require(id.isNotBlank() && id.length <= 2048 && id.none { it.code < 32 }) { "Invalid document id" }
@@ -78,7 +124,6 @@ class FolderGateway(private val context: Context, private val tree: Uri) {
     }
 
     private fun safeName(name: String) {
-        require(name.isNotBlank() && name.length <= 180 && name != "." && name != ".." &&
-            !name.contains('/') && !name.contains('\\') && name.none { it.code < 32 }) { "Invalid file name" }
+        require(HttpSecurity.isSafeFilename(name)) { "Invalid file name" }
     }
 }

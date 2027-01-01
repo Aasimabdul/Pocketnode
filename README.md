@@ -2,54 +2,57 @@
 
 **Your phone. Your files. Your private cloud.**
 
-PocketNode by **SimGamelabs** hosts a folder selected by you on an Android phone and exposes a browser file manager to other devices on the same trusted Wi-Fi network.
+PocketNode by **SimGamelabs** turns an Android phone into a personal cloud file server with a full browser workspace accessible over trusted Wi-Fi or globally over the internet via a **Cloudflare Tunnel** HTTPS domain.
 
-## Current release candidate: 0.3.0
+## Current Release: v0.4.0
 
-This is a **local-network release candidate**, not a global internet cloud service. The outbound HTTPS tunnel is not implemented yet.
+### Highlights
+- **Full responsive web workspace served by your phone:** Midnight, Deep Ocean, Soft Paper, and Graphite themes; sidebar filtering (All, Folders, Images, Videos, Audio, Documents, Archives); Grid/List toggle; search (`Ctrl+K`) and sorting; breadcrumbs.
+- **Real file management:** create folders, rename, move between folders, delete with confirmation, bulk actions, drag-and-drop multi-file chunked uploads (up to 8 GiB) with live progress bar and cancel.
+- **Safe in-browser preview & streaming:** preview images, plain text/markdown/JSON/CSV, PDFs, audio, and video with HTTP `206` byte-range seeking — while strictly blocking HTML/SVG/JS inline execution.
+- **Global HTTPS access ready:** save your exact `https://` custom domain (or `trycloudflare.com` quick tunnel URL) in the Android app. Requests through that hostname are strictly validated by Host/Origin checks and receive `Secure; HttpOnly; SameSite=Strict` session cookies.
+- **One-command tunnel launcher kit:** `deploy/cloudflare-tunnel/` includes `docker-compose.yml`, `.env.example`, `config.yml.example`, `start-tunnel.sh`, and `start-tunnel.ps1`.
+- **Hardened security:** salted PBKDF2-HMAC-SHA256 password verifier (210,000 iterations), CSRF/Origin/`Sec-Fetch-Site` enforcement, bounded login rate limiting, cookie clearing on logout, and **Sign out all devices** (`/api/sessions/revoke`).
+- **Polished Android app:** adaptive launcher icon, setup checklist, **Copy link** & **Open web** buttons, Android 13+ notification permission flow, and a persistent foreground notification with a **Stop hosting** action.
 
-### Included in this candidate
-- Android folder picker using Storage Access Framework with persisted access.
-- Username/password setup stored on-device as a salted PBKDF2-HMAC-SHA256 verifier.
-- Foreground hosting service with persistent notification and Start/Stop controls.
-- Phone-hosted responsive website with login, folder browsing, create folder, rename, delete, upload, and streaming download.
-- Session cookies, session expiry, failed-login throttling, and API authentication.
-- File operations constrained to document IDs within the selected folder.
-- GitHub Actions build workflow for a debug APK and tag-triggered GitHub Release.
+## Quick Start
 
-## How to try it
+1. Download and install the APK from [GitHub Releases](https://github.com/Aasimabdul/Pocketnode/releases).
+2. Open PocketNode on your Android phone:
+   - Tap **Choose** to select the folder to share (via Storage Access Framework).
+   - Tap **Set up** to create a username and strong 12+ character password.
+   - *(Optional for global internet access)* Enter your HTTPS tunnel domain under **Global HTTPS Access** and tap **Save domain**.
+3. Tap **Start hosting**.
+4. Open the displayed link in any browser (same Wi-Fi `http://PHONE_IP:8080`, or your HTTPS tunnel domain from anywhere in the world) and sign in.
 
-1. Install the APK from the GitHub Actions artifact or a published release.
-2. Open PocketNode and select the folder you want to share.
-3. Set a unique username and a strong password of at least 12 characters.
-4. Connect the phone and the other device to the same trusted Wi-Fi network.
-5. Tap **Start hosting**. Open the displayed HTTP phone-IP address on port 8080 in the other device's browser.
-6. Sign in with the credentials you set. Use **Stop hosting** when finished.
+For step-by-step global internet setup (custom domain, quick test tunnel, Docker Compose, or Termux), see [deploy/cloudflare-tunnel/README.md](deploy/cloudflare-tunnel/README.md).
 
-The server only runs while hosting is enabled. Android displays an ongoing notification while the service is active.
+## Security & Limitations
 
-## Security and limitations
+- **Do not port-forward port 8080** on your router. Use Cloudflare Tunnel (or a trusted VPN) for global internet access.
+- HTTPS terminates at Cloudflare's edge; the connector-to-phone leg is plain HTTP on your local network (not end-to-end encrypted).
+- When running in local Wi-Fi HTTP mode (no HTTPS domain), session cookies are not marked `Secure` — use only on a trusted network.
+- Moving files depends on your Android Storage Access Framework provider.
+- Uploads are capped at 8 GiB and require sufficient free phone storage.
 
-- **Do not port-forward port 8080 or expose the HTTP link to the public internet.** This build has no outbound HTTPS tunnel and the session cookie is not marked Secure because transport is plain HTTP.
-- Use only on a trusted Wi-Fi network. Anyone who can reach the service and knows the password can access the selected folder while hosting is running.
-- The app uses Android's Storage Access Framework. Rename/move behavior and file support vary by storage provider.
-- Large uploads use chunked transfer and are capped at 8 GiB by the API; actual limits depend on free phone storage and the selected provider.
-- Download uses browser streaming. Byte-range seeking/resume is not implemented.
-- This branch is a release candidate until the Android build passes and the app is installed and tested on a real device.
+## Build & Test
 
-## Build
-
-The workflow uses JDK 17, Gradle 8.9, Android SDK platform 35, and runs:
+Requires JDK 17+, Gradle 8.9, Android SDK Platform 35, and Build Tools 35.0.0:
 
 ```sh
-gradle --no-daemon :app:assembleDebug
+gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
 ```
 
-The generated debug APK is at app/build/outputs/apk/debug/app-debug.apk.
+Optional signed release builds use `POCKETNODE_KEYSTORE_PATH`, `POCKETNODE_KEYSTORE_PASSWORD`, `POCKETNODE_KEY_ALIAS`, and `POCKETNODE_KEY_PASSWORD` environment variables (or GitHub Actions secrets).
 
-## Project status
+## Documentation
 
-See [the release-candidate status](docs/SECURE_CLOUD_STATUS.md), [security requirements](docs/SECURITY.md), [architecture](docs/ARCHITECTURE.md), and [roadmap](docs/ROADMAP.md).
+- [Global HTTPS setup (Cloudflare Tunnel)](deploy/cloudflare-tunnel/README.md)
+- [Release notes v0.4.0](docs/RELEASE_NOTES_v0.4.0.md)
+- [Release status](docs/SECURE_CLOUD_STATUS.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Security requirements](docs/SECURITY.md)
+- [Roadmap](docs/ROADMAP.md)
 
 ## License
 
