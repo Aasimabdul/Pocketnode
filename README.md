@@ -2,54 +2,55 @@
 
 **Your phone. Your files. Your private cloud.**
 
-PocketNode by **SimGamelabs** is an Android-hosted personal-cloud project in development. The goal is to select a folder on your phone, host it locally, and access its files through a private, authenticated web interface from another device.
+PocketNode by **SimGamelabs** hosts a folder selected by you on an Android phone and exposes a browser file manager to other devices on the same trusted Wi-Fi network.
 
-![PocketNode website UI preview](docs/screenshots/pocketnode-website-preview.svg)
+## Current release candidate: 0.3.0
 
-> **Current status: early UI preview / foundation.** The Android dashboard scaffold and responsive website prototype are in the development branch. The screenshot above is an illustrative UI preview with sample data, not a live server capture. PocketNode is not yet a working or secure file-hosting service.
+This is a **local-network release candidate**, not a global internet cloud service. The outbound HTTPS tunnel is not implemented yet.
 
-## Current preview
+### Included in this candidate
+- Android folder picker using Storage Access Framework with persisted access.
+- Username/password setup stored on-device as a salted PBKDF2-HMAC-SHA256 verifier.
+- Foreground hosting service with persistent notification and Start/Stop controls.
+- Phone-hosted responsive website with login, folder browsing, create folder, rename, delete, upload, and streaming download.
+- Session cookies, session expiry, failed-login throttling, and API authentication.
+- File operations constrained to document IDs within the selected folder.
+- GitHub Actions build workflow for a debug APK and tag-triggered GitHub Release.
 
-- Android dashboard scaffold with folder picker, connection information and credentials dialog.
-- Responsive website concept for phone, tablet and desktop.
-- Personalised welcome dashboard and sample file/folder cards.
-- Search, sorting, grid/list layout, favourites and multi-select.
-- Demo actions for creating folders, renaming, moving and deleting sample entries.
-- Four website themes: **Midnight**, **Deep Ocean**, **Soft Paper** and **Graphite**. The selected theme is remembered in that browser.
-- Custom PocketNode SVG favicon / logo.
-- GitHub Actions workflow configured to build a debug APK and attach it to a GitHub Release when a version tag is pushed.
+## How to try it
 
-## Important limitations
+1. Install the APK from the GitHub Actions artifact or a published release.
+2. Open PocketNode and select the folder you want to share.
+3. Set a unique username and a strong password of at least 12 characters.
+4. Connect the phone and the other device to the same trusted Wi-Fi network.
+5. Tap **Start hosting**. Open the displayed HTTP phone-IP address on port 8080 in the other device's browser.
+6. Sign in with the credentials you set. Use **Stop hosting** when finished.
 
-This is a UI preview, **not a production release**:
+The server only runs while hosting is enabled. Android displays an ongoing notification while the service is active.
 
-- Website sign-in accepts any non-empty username/password; it does not authenticate a real account.
-- The web file list and file actions are demo state. They are not connected to the Android-selected folder, and browser-picked files are not uploaded to the phone.
-- The Android Start control does not start a real file server.
-- Real authentication/session security, server-side file APIs, persistent server lifecycle, and a secure remote HTTPS tunnel are not implemented.
-- The Android build and device/browser tests have not yet been verified for this change. Do not treat the workflow configuration as proof of a successful build.
-- A `v0.2.0` tag or published release is not created by this branch alone. The PR must be merged and the release workflow must succeed.
+## Security and limitations
 
-**Do not expose the prototype to the public internet or use it to store sensitive files.**
+- **Do not port-forward port 8080 or expose the HTTP link to the public internet.** This build has no outbound HTTPS tunnel and the session cookie is not marked Secure because transport is plain HTTP.
+- Use only on a trusted Wi-Fi network. Anyone who can reach the service and knows the password can access the selected folder while hosting is running.
+- The app uses Android's Storage Access Framework. Rename/move behavior and file support vary by storage provider.
+- Large uploads use chunked transfer and are capped at 8 GiB by the API; actual limits depend on free phone storage and the selected provider.
+- Download uses browser streaming. Byte-range seeking/resume is not implemented.
+- This branch is a release candidate until the Android build passes and the app is installed and tested on a real device.
 
-## Planned architecture
+## Build
 
-1. **Android host app** — Kotlin UI, persistent access to one user-selected folder, and a foreground service while hosting.
-2. **Local file server** — serves the web client and a narrowly scoped file API; operations stay inside the selected folder.
-3. **Web client** — responsive browser file manager for desktop and mobile.
-4. **Security layer** — password hashing, short-lived sessions, rate limiting, safe path handling, and appropriate CSRF/origin protection.
-5. **Remote access** — a managed HTTPS tunnel selected after validating Android compatibility, authentication and revocation behavior.
+The workflow uses JDK 17, Gradle 8.9, Android SDK platform 35, and runs:
 
-See [Architecture](docs/ARCHITECTURE.md), [Security](docs/SECURITY.md), [Roadmap](docs/ROADMAP.md), and [Website UI preview](website/README.md).
+```sh
+gradle --no-daemon :app:assembleDebug
+```
 
-## Preview locally
+The generated debug APK is at app/build/outputs/apk/debug/app-debug.apk.
 
-Open `website/index.html` in a modern browser. It is a standalone HTML/CSS/JavaScript prototype and does not require a build tool. The UI uses sample data only.
+## Project status
 
-## Contributing / next steps
-
-The next major milestones are real Android-hosted server startup, API-backed file operations limited to the selected folder, server-side authentication, large-file streaming, and secure remote access. Builds and security/device tests should be recorded only after they have actually run and passed.
+See [the release-candidate status](docs/SECURE_CLOUD_STATUS.md), [security requirements](docs/SECURITY.md), [architecture](docs/ARCHITECTURE.md), and [roadmap](docs/ROADMAP.md).
 
 ## License
 
-A license has not been selected yet. Do not assume redistribution rights until a license is added.
+No license has been selected yet. Do not assume redistribution rights until a license is added.
