@@ -1,11 +1,27 @@
-# PocketNode 0.2.0 — UI preview
+# PocketNode v0.2.0 — Website UI preview
 
-## Included
-- Android dashboard scaffold with selected-folder picker, credentials dialog, connection information and theme menu.
-- Responsive website prototype with custom login, personalised welcome dashboard, file/folder cards, search, sorting, grid/list modes, favourites, folder creation, rename, move, delete, multi-select and three themes.
-- GitHub Actions workflow to build a debug APK on pull requests and main pushes, and attach the APK to GitHub Releases when a `v*` tag is pushed.
+**Release type:** Development preview / not production-ready.
 
-## Important status
-This is not a production cloud release. Website login and file operations are still browser-demo behavior; the website is not yet connected to the Android-selected directory. The Android server start control, real authentication/session handling, actual file CRUD API, persistent credentials, foreground server lifecycle and secure global HTTPS tunnel are not implemented. No APK or device/browser tests have been run from this change.
+## Description
 
-The workflow is configured to create a GitHub Release only when a version tag such as `v0.2.0` is pushed. A tag/release must not be presented as a tested production build until the workflow succeeds and the missing backend/tunnel work is completed.
+PocketNode is a SimGamelabs project exploring a private personal cloud hosted on an Android phone. This preview brings together the first Android dashboard scaffold, a responsive browser file-manager concept, visual branding, and an automated Android debug-build workflow.
+
+## What's included
+
+- Android dashboard scaffold with a folder picker, connection details, credentials dialog, and theme menu.
+- Responsive website prototype with a custom sign-in screen and personalised welcome dashboard.
+- Sample file/folder manager UI with search, sorting, grid/list modes, favourites, multi-select, and demo create/rename/move/delete actions.
+- Four website themes: Midnight, Deep Ocean, Soft Paper, and Graphite. Theme preference persists in the current browser.
+- PocketNode SVG icon used as the website favicon.
+- Illustrative website UI preview image: [docs/screenshots/pocketnode-website-preview.svg](docs/screenshots/pocketnode-website-preview.svg).
+- GitHub Actions workflow configured to build a debug APK on pull requests and main pushes, and to attach the APK to a GitHub Release when a `v*` tag is pushed.
+
+## Important limitations
+
+This is **not a working private-cloud release**. The login form is demo-only and accepts any non-empty credentials. File actions and the file list are sample browser state and are not connected to the Android-selected folder. The Android Start control does not start a real server. Real authentication/session handling, server-side file operations, persistent server lifecycle, and a secure HTTPS tunnel for remote access are still pending.
+
+The preview image is an illustrative UI mockup with sample data, **not a screenshot captured from a running app**. No successful APK build or device/browser test has been confirmed for this change.
+
+## Release status
+
+The workflow is configured but a successful build is not guaranteed until it runs. This branch does not itself create a `v0.2.0` tag or published GitHub Release. Merge the pull request, verify the workflow, and only then publish a release with accurate build/test status.
