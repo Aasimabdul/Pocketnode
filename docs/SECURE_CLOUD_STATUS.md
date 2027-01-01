@@ -1,19 +1,26 @@
-# PocketNode 0.3.0 release candidate status
+# PocketNode 0.4.0 public HTTPS integration status
 
-## Scope
-This candidate targets a **trusted local Wi-Fi network only**. It does not claim global HTTPS access.
+## Added in this candidate
 
-## Implemented in this branch
-- Android foreground hosting service with a persistent notification and Start/Stop controls.
-- Persisted Storage Access Framework folder selection and salted password verifier.
-- Same-origin website served by the phone, real login/session checks, and API-backed folder listing, folder creation, rename, delete, download, and chunked upload.
-- Selected-folder document-ID boundary checks; cross-origin API headers are not enabled.
-- Upload declared-size checks and no longer advertises unsupported HTTP byte ranges.
-- CI workflow to build a debug APK; a pushed v* tag publishes that APK as a GitHub Release.
+- Android setting for an exact custom HTTPS origin, persisted locally.
+- Host allowlisting for the configured public hostname while preserving private IPv4 and localhost access.
+- Same-origin validation for the configured HTTPS hostname and the existing local HTTP origin.
+- `Secure; HttpOnly; SameSite=Strict` session cookies when the request uses the configured public hostname.
+- Cloudflare Tunnel deployment instructions for a named tunnel, custom domain, always-on LAN gateway, and safe tunnel-token handling.
+- Unit tests for HTTPS-origin normalization and rejection cases.
 
-## Release gates still required
-- GitHub Actions build must pass; this connector cannot execute the Android build locally.
-- Install the APK on a real Android device and test start/stop, app backgrounding, Wi-Fi changes, browser login, folder boundary, upload/download, and storage providers.
-- The session cookie is not Secure because this local-only service is plain HTTP. Use only on a trusted Wi-Fi network; do not port-forward port 8080.
-- No outbound HTTPS tunnel is included. Do not label this candidate global-access ready.
-- SAF providers differ in support for move/rename and large files. Validate the target device and provider before claiming universal support.
+## Scope and limitations
+
+- The repository does not provision a Cloudflare account, register a domain, create DNS records, or start cloudflared on Android.
+- The documented connector runs on an always-on gateway PC on the same trusted LAN as the phone. It cannot reach the phone if the phone leaves that network unless an additional private route is configured.
+- HTTPS terminates at Cloudflare. The connector-to-phone origin leg is HTTP on the trusted LAN; this is not end-to-end encryption.
+- Saving a domain in the app does not mean the tunnel is running or a public URL is live.
+- Do not port-forward port 8080.
+
+## Required verification before stable release
+
+- GitHub Actions unit tests and debug APK build must pass.
+- Install on a real Android device; test Start/Stop, local HTTP, public HTTPS, Secure cookies, logout, session expiry, and folder-boundary operations.
+- Test allowed and blocked Host/Origin values, hostname mismatch, tunnel gateway restart, and a genuine external-network browser.
+- Confirm no port-forward exists and no tunnel token is committed or logged.
+- Validate uploads/downloads and the selected Android Storage Access Framework provider.
