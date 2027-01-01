@@ -1,6 +1,6 @@
 # PocketNode Website UI Preview
 
-A standalone responsive HTML/CSS/JavaScript prototype for the PocketNode personal-cloud concept.
+This directory keeps the original responsive UI concept as a design playground. It is **not** the website served by the Android host and it still uses sample data only.
 
 ## Preview
 
@@ -8,29 +8,19 @@ Open `index.html` in a modern browser. No build tool is required.
 
 ![PocketNode website UI preview](../docs/screenshots/pocketnode-website-preview.svg)
 
-The image is an **illustrative UI mockup** using sample data; it is not a screenshot from a running server or connected phone.
+The image is an illustrative mockup, not a screenshot from a running server.
 
 ## Included
 
-- Demo username/password form and personalised welcome greeting.
+- Demo sign-in and personalised welcome greeting.
 - Responsive desktop, tablet and mobile layout.
-- Sample file/folder cards, favourites, search, sorting, and grid/list views.
-- Demo create-folder, rename, move, delete, multi-select and clear-selection actions.
-- Browser file picker that adds file names to the demo list only.
+- Sample files, favourites, search, sorting, grid/list views, and demo file actions.
 - Four themes: Midnight, Deep Ocean, Soft Paper, and Graphite.
-- Selected theme saved in the current browser's local storage.
-- PocketNode SVG favicon at `pocketnode-icon.svg`.
 
-## Limitations and safety
+## Working browser client
 
-This is **front-end only**. It does not provide real authentication, a phone-hosted server, access to the Android folder selected in the companion app, or remote HTTPS access. The sign-in accepts any non-empty credentials. Sample files and file operations remain in browser memory; files selected in the browser are not uploaded or persisted.
+The browser client used by the Android local-network server is bundled separately at `app/src/main/assets/index.html`. It calls the authenticated same-origin API and displays the real contents of the selected Android folder. See [the 0.3.0 release-candidate notes](../docs/RELEASE_NOTES_v0.3.0.md).
 
-Do not expose this prototype as a secure file-sharing service. Before real use, integrate the Android host API, enforce server-side authentication and session expiry, confine all paths to the user-selected directory, add safe file operations and streaming, and configure an authenticated HTTPS tunnel. Never store account passwords in browser local storage.
+## Safety
 
-## Next integration phase
-
-1. Define and implement the Android-hosted API.
-2. Replace demo data and actions with API-backed operations.
-3. Connect the selected Android directory and real server start/stop lifecycle.
-4. Add secure login/session handling and remote HTTPS tunnel support.
-5. Test on Android Chrome and desktop browsers, including permission and failure cases.
+Do not expose either this mockup or the local HTTP server as a public internet service. The current candidate has no outbound HTTPS tunnel and is intended only for a trusted local Wi-Fi network.
