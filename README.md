@@ -1,40 +1,55 @@
 # PocketNode
 
-**Your phone. Your files. Your private cloud.**  
-PocketNode by SimGamelabs is a planned Android-hosted personal cloud: choose a folder on your phone, run a lightweight file server, and access it through a protected web interface from another device.
+**Your phone. Your files. Your private cloud.**
 
-> **Project status: planning / foundation.** The app, HTTPS tunnel, and APK are not implemented or verified yet. Do not use this repository as a running server.
+PocketNode by **SimGamelabs** is an Android-hosted personal-cloud project in development. The goal is to select a folder on your phone, host it locally, and access its files through a private, authenticated web interface from another device.
 
-## Product goals
+![PocketNode website UI preview](docs/screenshots/pocketnode-website-preview.svg)
 
-- Android phone stores the original files in a user-selected folder.
-- Browser-based file manager with sign-in, upload, download, search, and previews.
-- Global access through a managed HTTPS tunnel.
-- Start/stop controls, copy-link action, session revocation, and connection status.
-- Lightweight, accessible **light theme** with restrained blue/cyan accents.
-- No public sign-up and no separate cloud file-storage account.
+> **Current status: early UI preview / foundation.** The Android dashboard scaffold and responsive website prototype are in the development branch. The screenshot above is an illustrative UI preview with sample data, not a live server capture. PocketNode is not yet a working or secure file-hosting service.
 
-## Planned architecture
+## Current preview
 
-1. **Android host app** — native Kotlin UI, persistent folder permission via Android Storage Access Framework, and a foreground service while hosting.
-2. **Local file server** — serves the web UI and a narrowly scoped file API. All operations are confined to the chosen folder.
-3. **Web client** — responsive HTML/CSS/JavaScript interface served by the phone.
-4. **Security layer** — owner-managed login, password hashing, short-lived sessions, CSRF protection, rate limiting, safe path handling, and redacted logs.
-5. **Managed tunnel adapter** — provider integration selected only after confirming Android compatibility, authentication requirements, and reliable stop/revoke behavior.
-
-See [Architecture](docs/ARCHITECTURE.md), [Security](docs/SECURITY.md), and [Roadmap](docs/ROADMAP.md).
+- Android dashboard scaffold with folder picker, connection information and credentials dialog.
+- Responsive website concept for phone, tablet and desktop.
+- Personalised welcome dashboard and sample file/folder cards.
+- Search, sorting, grid/list layout, favourites and multi-select.
+- Demo actions for creating folders, renaming, moving and deleting sample entries.
+- Four website themes: **Midnight**, **Deep Ocean**, **Soft Paper** and **Graphite**. The selected theme is remembered in that browser.
+- Custom PocketNode SVG favicon / logo.
+- GitHub Actions workflow configured to build a debug APK and attach it to a GitHub Release when a version tag is pushed.
 
 ## Important limitations
 
-- The phone must be powered on, connected to the internet, and allowed to keep the service and tunnel running.
-- A managed tunnel may require a provider account, domain, or credentials.
-- HTTPS protects data in transit; it does not replace login or authorization.
-- Never expose the whole phone filesystem or place tunnel credentials in the web assets or repository.
+This is a UI preview, **not a production release**:
 
-## Development status
+- Website sign-in accepts any non-empty username/password; it does not authenticate a real account.
+- The web file list and file actions are demo state. They are not connected to the Android-selected folder, and browser-picked files are not uploaded to the phone.
+- The Android Start control does not start a real file server.
+- Real authentication/session security, server-side file APIs, persistent server lifecycle, and a secure remote HTTPS tunnel are not implemented.
+- The Android build and device/browser tests have not yet been verified for this change. Do not treat the workflow configuration as proof of a successful build.
+- A `v0.2.0` tag or published release is not created by this branch alone. The PR must be merged and the release workflow must succeed.
 
-The repository currently contains project documentation only. Implementation, builds, security tests, device tests, and releases must be recorded only after they have actually been completed and verified.
+**Do not expose the prototype to the public internet or use it to store sensitive files.**
+
+## Planned architecture
+
+1. **Android host app** — Kotlin UI, persistent access to one user-selected folder, and a foreground service while hosting.
+2. **Local file server** — serves the web client and a narrowly scoped file API; operations stay inside the selected folder.
+3. **Web client** — responsive browser file manager for desktop and mobile.
+4. **Security layer** — password hashing, short-lived sessions, rate limiting, safe path handling, and appropriate CSRF/origin protection.
+5. **Remote access** — a managed HTTPS tunnel selected after validating Android compatibility, authentication and revocation behavior.
+
+See [Architecture](docs/ARCHITECTURE.md), [Security](docs/SECURITY.md), [Roadmap](docs/ROADMAP.md), and [Website UI preview](website/README.md).
+
+## Preview locally
+
+Open `website/index.html` in a modern browser. It is a standalone HTML/CSS/JavaScript prototype and does not require a build tool. The UI uses sample data only.
+
+## Contributing / next steps
+
+The next major milestones are real Android-hosted server startup, API-backed file operations limited to the selected folder, server-side authentication, large-file streaming, and secure remote access. Builds and security/device tests should be recorded only after they have actually run and passed.
 
 ## License
 
-License not selected yet. Do not assume this project is licensed for redistribution until a license is added.
+A license has not been selected yet. Do not assume redistribution rights until a license is added.
