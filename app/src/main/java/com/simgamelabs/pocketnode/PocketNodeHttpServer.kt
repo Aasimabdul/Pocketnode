@@ -7,12 +7,19 @@ import org.json.JSONObject
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.net.URI
 import java.security.SecureRandom
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
-/** LAN-only host. Remote internet access requires a separately audited HTTPS tunnel. */
-class PocketNodeHttpServer(private val context: Context, private val credentials: NodeCredentials, private val treeUri: Uri, port: Int = 8080) : NanoHTTPD("0.0.0.0", port) {
+/** HTTP origin for LAN use; a configured exact HTTPS origin may be served through a trusted tunnel. */
+class PocketNodeHttpServer(
+    private val context: Context,
+    private val credentials: NodeCredentials,
+    private val treeUri: Uri,
+    port: Int = 8080,
+    publicOrigin: String? = null
+) : NanoHTTPD("0.0.0.0", port) {
     private data class Session(val username: String, val expiresAt: Long)
     private data class Attempt(var failures: Int = 0, var blockedUntil: Long = 0)
     private val sessions = ConcurrentHashMap<String, Session>()
@@ -22,17 +29,14 @@ class PocketNodeHttpServer(private val context: Context, private val credentials
     private val gateway get() = FolderGateway(context, treeUri)
     private val sessionDuration = TimeUnit.MINUTES.toMillis(30)
     private val uploadPrefs get() = context.getSharedPreferences("pocketnode_uploads", Context.MODE_PRIVATE)
+    private val publicOriginUri: URI? = publicOrigin?.takeIf { it.isNotBlank() }?.let { URI(normalizePublicOrigin(it)) }
 
     override fun serve(s: IHTTPSession): Response {
-        if (!isAllowedHost(s.headers["host"])) return error(Response.Status.BAD_REQUEST, "Use the phone IP address shown in PocketNode")
+        val rawHost = s.headers["host"]
+        if (!isAllowedHost(rawHost)) return error(Response.Status.BAD_REQUEST, "Use the configured phone address or public hostname")
         val origin = s.headers["origin"]
-        if (origin != null) {
-            val originUri = try { java.net.URI(origin) } catch (_: Exception) { null }
-            val requestHost = s.headers["host"] ?: ""
-            val requestPort = requestHost.substringAfterLast(":", "80").toIntOrNull() ?: 80
-            if (originUri == null || originUri.scheme != "http" ||
-                originUri.host?.equals(requestHost.substringBefore(":"), ignoreCase = true) != true ||
-                originUri.port != requestPort) return error(Response.Status.FORBIDDEN, "Cross-origin request rejected")
+        if (origin != null && !isAllowedOrigin(origin, rawHost)) {
+            return error(Response.Status.FORBIDDEN, "Cross-origin request rejected")
         }
         if (s.uri == "/" || s.uri == "/index.html") {
             if (s.method != Method.GET) return error(Response.Status.METHOD_NOT_ALLOWED, "Method not allowed")
@@ -70,11 +74,13 @@ class PocketNodeHttpServer(private val context: Context, private val credentials
         } catch (e: Exception) { error(Response.Status.BAD_REQUEST, e.message ?: "Request failed") }
     }
 
-    private fun isAllowedHost(rawHost: String?): Boolean {
-        val host = rawHost?.substringBefore(":")?.trim()?.lowercase() ?: return false
-        if (host == "localhost") return true
-        if (!host.all { it.isDigit() || it == '.' } || host.count { it == '.' } != 3) return false
-        val octets = host.split(".").map { it.toIntOrNull() ?: return false }
+    private fun isAllowedOriginHost(host: String?): Boolean {
+        if (host.isNullOrBlank()) return false
+        val normalized = host.lowercase()
+        if (publicOriginUri?.host?.equals(normalized, ignoreCase = true) == true) return true
+        if (normalized == "localhost") return true
+        if (!normalized.all { it.isDigit() || it == '.' } || normalized.count { it == '.' } != 3) return false
+        val octets = normalized.split(".").map { it.toIntOrNull() ?: return false }
         if (octets.any { it !in 0..255 }) return false
         return octets[0] == 10 || octets[0] == 127 ||
             (octets[0] == 192 && octets[1] == 168) ||
@@ -82,6 +88,45 @@ class PocketNodeHttpServer(private val context: Context, private val credentials
             (octets[0] == 169 && octets[1] == 254) ||
             (octets[0] == 100 && octets[1] in 64..127)
     }
+
+    private fun hostOnly(rawHost: String?): String? {
+        val value = rawHost?.trim()?.lowercase() ?: return null
+        if (value.isEmpty() || value.contains('@') || value.contains('/') || value.contains('\\')) return null
+        return value.substringBefore(':').takeIf { it.isNotBlank() }
+    }
+
+    private fun isAllowedHost(rawHost: String?): Boolean {
+        val host = hostOnly(rawHost) ?: return false
+        if (publicOriginUri?.host?.equals(host, ignoreCase = true) == true) {
+            val raw = rawHost?.trim() ?: return false
+            val explicitPort = raw.substringAfterLast(':', "").toIntOrNull()
+            return !raw.contains(':') || explicitPort == 443
+        }
+        return isAllowedOriginHost(host)
+    }
+
+    private fun isAllowedOrigin(origin: String, rawHost: String?): Boolean {
+        val uri = try { URI(origin) } catch (_: Exception) { return false }
+        if (uri.rawUserInfo != null || uri.rawQuery != null || uri.rawFragment != null ||
+            !(uri.path.isNullOrEmpty() || uri.path == "/")) return false
+
+        val requestHost = hostOnly(rawHost) ?: return false
+        val publicUri = publicOriginUri
+        if (publicUri != null &&
+            uri.scheme.equals("https", ignoreCase = true) &&
+            uri.host?.equals(publicUri.host, ignoreCase = true) == true &&
+            (uri.port == -1 || uri.port == 443) &&
+            requestHost.equals(publicUri.host, ignoreCase = true)) return true
+
+        if (!uri.scheme.equals("http", ignoreCase = true) ||
+            !uri.host.equals(requestHost, ignoreCase = true)) return false
+        val requestPort = rawHost?.substringAfterLast(':', "80")?.toIntOrNull() ?: 80
+        val originPort = if (uri.port == -1) 80 else uri.port
+        return requestPort == originPort
+    }
+
+    private fun isPublicRequest(rawHost: String?): Boolean =
+        publicOriginUri?.host?.equals(hostOnly(rawHost), ignoreCase = true) == true
 
     private fun login(s: IHTTPSession): Response {
         val ip = s.remoteIpAddress ?: "unknown"
@@ -99,8 +144,9 @@ class PocketNodeHttpServer(private val context: Context, private val credentials
             a.failures = 0; a.blockedUntil = 0
             val key = ByteArray(32).also(random::nextBytes).joinToString("") { "%02x".format(it) }
             sessions[key] = Session(username, now + sessionDuration)
+            val secure = if (isPublicRequest(s.headers["host"])) "; Secure" else ""
             return json(Response.Status.OK, JSONObject().put("username", username).put("expiresIn", sessionDuration)).also {
-                it.addHeader("Set-Cookie", "pocketnode_session=$key; HttpOnly; SameSite=Strict; Path=/; Max-Age=1800")
+                it.addHeader("Set-Cookie", "pocketnode_session=$key; HttpOnly; SameSite=Strict; Path=/; Max-Age=1800$secure")
             }
         }
     }
@@ -131,7 +177,6 @@ class PocketNodeHttpServer(private val context: Context, private val credentials
     private fun download(s: IHTTPSession): Response {
         val id = s.parameters["id"]?.firstOrNull() ?: error("Missing file id")
         val input = gateway.open(id)
-        // Deliberately do not advertise byte ranges until provider-aware range validation is implemented.
         return newChunkedResponse(Response.Status.OK, "application/octet-stream", input).also {
             it.addHeader("Cache-Control", "no-store")
             it.addHeader("Content-Disposition", "attachment")

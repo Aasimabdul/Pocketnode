@@ -38,6 +38,7 @@ class MainActivity : ComponentActivity() {
     private var selectedFolder by mutableStateOf<Uri?>(null)
     private var running by mutableStateOf(false)
     private var configured by mutableStateOf(false)
+    private var publicOrigin by mutableStateOf("")
 
     private val folderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
@@ -57,6 +58,7 @@ class MainActivity : ComponentActivity() {
         val prefs = getSharedPreferences("pocketnode_host", MODE_PRIVATE)
         selectedFolder = prefs.getString("tree_uri", null)?.let(Uri::parse)
         running = prefs.getBoolean("running", false)
+        publicOrigin = prefs.getString("public_origin", "") ?: ""
         configured = NodeCredentials(this).isConfigured()
         setContent {
             PocketNodeScreen(
@@ -64,7 +66,18 @@ class MainActivity : ComponentActivity() {
                 running = running,
                 configured = configured,
                 ip = findLanIp(),
+                publicOrigin = publicOrigin,
                 onChooseFolder = { folderPicker.launch(selectedFolder) },
+                onSavePublicOrigin = { raw ->
+                    try {
+                        val normalized = normalizePublicOrigin(raw)
+                        prefs.edit().putString("public_origin", normalized).apply()
+                        publicOrigin = normalized
+                        Toast.makeText(this, if (normalized.isBlank()) "Public domain cleared." else "HTTPS domain saved. Restart hosting to apply.", Toast.LENGTH_LONG).show()
+                    } catch (e: IllegalArgumentException) {
+                        Toast.makeText(this, e.message ?: "Invalid HTTPS domain.", Toast.LENGTH_LONG).show()
+                    }
+                },
                 onSaveCredentials = { user, pass ->
                     try {
                         NodeCredentials(this).configure(user, pass.toCharArray())
@@ -98,6 +111,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         val prefs = getSharedPreferences("pocketnode_host", MODE_PRIVATE)
         running = prefs.getBoolean("running", false)
+        publicOrigin = prefs.getString("public_origin", "") ?: ""
         configured = NodeCredentials(this).isConfigured()
     }
 }
@@ -109,15 +123,19 @@ private fun PocketNodeScreen(
     running: Boolean,
     configured: Boolean,
     ip: String?,
+    publicOrigin: String,
     onChooseFolder: () -> Unit,
+    onSavePublicOrigin: (String) -> Unit,
     onSaveCredentials: (String, String) -> Unit,
     onToggleServer: () -> Unit
 ) {
     var showCredentials by remember { mutableStateOf(false) }
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var publicOriginInput by remember(publicOrigin) { mutableStateOf(publicOrigin) }
     val folderLabel = selectedFolder?.lastPathSegment?.substringAfterLast(':')?.substringAfterLast('/')?.takeIf { it.isNotBlank() } ?: "No folder selected"
-    val accessUrl = if (ip != null) "http://$ip:8080" else "Connect to the same Wi-Fi network"
+    val localUrl = if (ip != null) "http://$ip:8080" else "Connect to the same Wi-Fi network"
+    val accessUrl = publicOrigin.ifBlank { localUrl }
 
     MaterialTheme(colorScheme = lightColorScheme(primary = Blue, onPrimary = Color.White, background = Page, surface = Color.White, onSurface = Ink)) {
         Scaffold(containerColor = Page, topBar = {
@@ -137,8 +155,8 @@ private fun PocketNodeScreen(
                                 Icon(Icons.Default.Cloud, null, tint = Blue, modifier = Modifier.size(30.dp))
                             }
                             Column(Modifier.weight(1f)) {
-                                Text("Local file cloud", fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                                Text("Access your selected folder on the same Wi-Fi", color = Muted, fontSize = 12.sp)
+                                Text(if (publicOrigin.isBlank()) "Local file cloud" else "Private cloud · HTTPS domain", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                                Text(if (publicOrigin.isBlank()) "Access your selected folder on the same Wi-Fi" else "Public access routes through your configured tunnel", color = Muted, fontSize = 12.sp)
                             }
                             Surface(color = if (running) Color(0xFFE1F7ED) else Color(0xFFF0F2F6), shape = RoundedCornerShape(30.dp)) {
                                 Text(if (running) "ON" else "OFF", Modifier.padding(horizontal = 12.dp, vertical = 6.dp), color = if (running) Color(0xFF08764C) else Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
@@ -178,13 +196,30 @@ private fun PocketNodeScreen(
 
                 Card(shape = RoundedCornerShape(20.dp)) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("CONNECTION", color = Blue, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.2.sp)
+                        Text("PUBLIC HTTPS DOMAIN", color = Blue, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.2.sp)
+                        OutlinedTextField(
+                            value = publicOriginInput,
+                            onValueChange = { publicOriginInput = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("https://cloud.example.com") },
+                            supportingText = { Text("Enter your exact HTTPS origin. Configure the Cloudflare Tunnel hostname separately.", color = Muted, fontSize = 11.sp) },
+                            singleLine = true,
+                            enabled = !running
+                        )
+                        Button(onClick = { onSavePublicOrigin(publicOriginInput) }, enabled = !running, modifier = Modifier.fillMaxWidth()) {
+                            Text("Save HTTPS domain")
+                        }
                         InfoRow(Icons.Default.Router, "Browser address", if (running) accessUrl else "Start hosting to open this link")
-                        InfoRow(Icons.Default.Storage, "Port", "8080 · local network only")
-                        Text("Global HTTPS tunnel is not included in this build. Do not port-forward 8080 or expose this HTTP link to the public internet.", color = Color(0xFF8A5B00), fontSize = 12.sp)
+                        if (publicOrigin.isNotBlank()) {
+                            InfoRow(Icons.Default.Storage, "Local Wi-Fi address", localUrl)
+                            Text("The domain is a setting, not proof that the tunnel is online. Your tunnel gateway must stay running and be able to reach this phone.", color = Color(0xFF8A5B00), fontSize = 12.sp)
+                        } else {
+                            InfoRow(Icons.Default.Storage, "Port", "8080 · local network only")
+                            Text("No public tunnel is configured. Do not port-forward 8080 or expose the HTTP link to the public internet.", color = Color(0xFF8A5B00), fontSize = 12.sp)
+                        }
                     }
                 }
-                Text("PocketNode 0.3.0 · SimGamelabs", color = Muted, fontSize = 11.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
+                Text("PocketNode 0.4.0 · SimGamelabs", color = Muted, fontSize = 11.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
             }
         }
         if (showCredentials) {

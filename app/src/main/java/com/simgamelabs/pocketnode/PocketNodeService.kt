@@ -25,7 +25,7 @@ class PocketNodeService : Service() {
         val openApp = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val notification: Notification = NotificationCompat.Builder(this, channelId)
             .setSmallIcon(android.R.drawable.stat_sys_upload_done).setContentTitle("PocketNode is hosting")
-            .setContentText("Your selected folder is available on this Wi-Fi network").setContentIntent(openApp)
+            .setContentText("Your selected folder is available through the configured connection").setContentIntent(openApp)
             .setOngoing(true).setCategory(NotificationCompat.CATEGORY_SERVICE).build()
         startForeground(41, notification)
     }
@@ -36,7 +36,10 @@ class PocketNodeService : Service() {
         val tree = prefs.getString("tree_uri", null)?.let(Uri::parse)
         if (tree == null || !NodeCredentials(this).isConfigured()) { stopSelf(); return START_NOT_STICKY }
         return try {
-            server = PocketNodeHttpServer(this, NodeCredentials(this), tree, 8080).also { it.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false) }
+            val publicOrigin = prefs.getString("public_origin", null)?.takeIf { it.isNotBlank() }
+            server = PocketNodeHttpServer(this, NodeCredentials(this), tree, 8080, publicOrigin).also {
+                it.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false)
+            }
             prefs.edit().putBoolean("running", true).apply()
             START_STICKY
         } catch (_: Exception) {
