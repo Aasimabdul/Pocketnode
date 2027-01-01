@@ -1,32 +1,36 @@
 # PocketNode Website UI Preview
 
-This directory contains the first responsive website interface prototype for PocketNode.
+A standalone responsive HTML/CSS/JavaScript prototype for the PocketNode personal-cloud concept.
 
 ## Preview
 
-Open `index.html` in a modern browser. The page is a standalone HTML/CSS/JavaScript prototype and does not require a build tool.
+Open `index.html` in a modern browser. No build tool is required.
 
-## Included in this prototype
+![PocketNode website UI preview](../docs/screenshots/pocketnode-website-preview.svg)
 
-- Username/password sign-in screen and personalised welcome greeting
-- Responsive layout for desktop, tablet and mobile screens
-- Dashboard welcome note, sample file cards, favourites and folder counts
-- Grid/list layouts, search and sorting
-- Create folders, select items, favourite items, rename, move and delete sample entries
-- Browser file picker to preview adding local filenames to the demo list
-- Midnight, Deep Ocean and Soft Paper themes
-- Sidebar navigation, recent items and favourites view
+The image is an **illustrative UI mockup** using sample data; it is not a screenshot from a running server or connected phone.
 
-## Important limitations
+## Included
 
-This is a **front-end prototype only**. It does not implement real authentication, a phone-hosted HTTP server, access to the Android folder selected in the companion app, or remote access over HTTPS. The sign-in form accepts any non-empty username/password; the password is not checked against an account. Sample files and file operations exist only in the current browser page and are not synced to the Android device. Files selected through the browser picker are represented as demo entries; their contents are not uploaded or persisted.
+- Demo username/password form and personalised welcome greeting.
+- Responsive desktop, tablet and mobile layout.
+- Sample file/folder cards, favourites, search, sorting, and grid/list views.
+- Demo create-folder, rename, move, delete, multi-select and clear-selection actions.
+- Browser file picker that adds file names to the demo list only.
+- Four themes: Midnight, Deep Ocean, Soft Paper, and Graphite.
+- Selected theme saved in the current browser's local storage.
+- PocketNode SVG favicon at `pocketnode-icon.svg`.
 
-Do not expose this prototype as a secure file-sharing service. Before real use, connect it to the Android host API and implement server-side authentication, session expiry, path validation constrained to the user-selected directory, safe file operations, upload/download streaming, CSRF/origin protections as appropriate, and an authenticated HTTPS tunnel. Never store account passwords in browser local storage.
+## Limitations and safety
+
+This is **front-end only**. It does not provide real authentication, a phone-hosted server, access to the Android folder selected in the companion app, or remote HTTPS access. The sign-in accepts any non-empty credentials. Sample files and file operations remain in browser memory; files selected in the browser are not uploaded or persisted.
+
+Do not expose this prototype as a secure file-sharing service. Before real use, integrate the Android host API, enforce server-side authentication and session expiry, confine all paths to the user-selected directory, add safe file operations and streaming, and configure an authenticated HTTPS tunnel. Never store account passwords in browser local storage.
 
 ## Next integration phase
 
-1. Define and implement the Android-hosted API contract.
-2. Replace demo state with API-backed folder/file listings and operations.
-3. Connect the app's selected Android directory and persistent server settings.
-4. Add secure login/session handling and a managed HTTPS tunnel.
-5. Test on Android Chrome and desktop browsers, including permission and error cases.
+1. Define and implement the Android-hosted API.
+2. Replace demo data and actions with API-backed operations.
+3. Connect the selected Android directory and real server start/stop lifecycle.
+4. Add secure login/session handling and remote HTTPS tunnel support.
+5. Test on Android Chrome and desktop browsers, including permission and failure cases.
