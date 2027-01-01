@@ -10,296 +10,203 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.NetworkCheck
-import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.Router
-import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 
 private val Blue = Color(0xFF1769D2)
-private val PaleBlue = Color(0xFFEAF3FF)
 private val Ink = Color(0xFF17243A)
 private val Muted = Color(0xFF66758B)
-private val Page = Color(0xFFF6F8FC)
-private val Green = Color(0xFF16845B)
+private val Page = Color(0xFFF5F7FB)
 
 class MainActivity : ComponentActivity() {
     private var selectedFolder by mutableStateOf<Uri?>(null)
+    private var running by mutableStateOf(false)
+    private var configured by mutableStateOf(false)
 
     private val folderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
             try {
-                contentResolver.takePersistableUriPermission(
-                    uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                )
-            } catch (_: SecurityException) { }
+                contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            } catch (_: SecurityException) {
+                Toast.makeText(this, "Storage permission could not be retained. Select the folder again.", Toast.LENGTH_LONG).show()
+                return@registerForActivityResult
+            }
             selectedFolder = uri
-            Toast.makeText(this, "Folder selected. Server integration is the next phase.", Toast.LENGTH_LONG).show()
+            getSharedPreferences("pocketnode_host", MODE_PRIVATE).edit().putString("tree_uri", uri.toString()).apply()
         }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val prefs = getSharedPreferences("pocketnode_host", MODE_PRIVATE)
+        selectedFolder = prefs.getString("tree_uri", null)?.let(Uri::parse)
+        running = prefs.getBoolean("running", false)
+        configured = NodeCredentials(this).isConfigured()
         setContent {
             PocketNodeScreen(
                 selectedFolder = selectedFolder,
-                onChooseFolder = { folderPicker.launch(null) }
+                running = running,
+                configured = configured,
+                ip = findLanIp(),
+                onChooseFolder = { folderPicker.launch(selectedFolder) },
+                onSaveCredentials = { user, pass ->
+                    try {
+                        NodeCredentials(this).configure(user, pass.toCharArray())
+                        configured = true
+                        Toast.makeText(this, "Credentials saved securely on this phone.", Toast.LENGTH_SHORT).show()
+                    } catch (e: Exception) {
+                        Toast.makeText(this, e.message ?: "Could not save credentials.", Toast.LENGTH_LONG).show()
+                    }
+                },
+                onToggleServer = {
+                    if (running) {
+                        startService(Intent(this, PocketNodeService::class.java).setAction(PocketNodeService.ACTION_STOP))
+                        running = false
+                    } else if (selectedFolder == null || !configured) {
+                        Toast.makeText(this, "Select a folder and save login credentials first.", Toast.LENGTH_LONG).show()
+                    } else {
+                        try {
+                            ContextCompat.startForegroundService(this, Intent(this, PocketNodeService::class.java))
+                            running = true
+                        } catch (e: Exception) {
+                            running = false
+                            Toast.makeText(this, "Could not start hosting: " + (e.message ?: "unknown error"), Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
             )
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val prefs = getSharedPreferences("pocketnode_host", MODE_PRIVATE)
+        running = prefs.getBoolean("running", false)
+        configured = NodeCredentials(this).isConfigured()
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PocketNodeScreen(selectedFolder: Uri?, onChooseFolder: () -> Unit) {
-    val context = LocalContext.current
-    var menuOpen by remember { mutableStateOf(false) }
+private fun PocketNodeScreen(
+    selectedFolder: Uri?,
+    running: Boolean,
+    configured: Boolean,
+    ip: String?,
+    onChooseFolder: () -> Unit,
+    onSaveCredentials: (String, String) -> Unit,
+    onToggleServer: () -> Unit
+) {
     var showCredentials by remember { mutableStateOf(false) }
-    var showThemes by remember { mutableStateOf(false) }
-    var showAbout by remember { mutableStateOf(false) }
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var themeName by remember { mutableStateOf("Light") }
+    val folderLabel = selectedFolder?.lastPathSegment?.substringAfterLast(':')?.substringAfterLast('/')?.takeIf { it.isNotBlank() } ?: "No folder selected"
+    val accessUrl = if (ip != null) "http://$ip:8080" else "Connect to the same Wi-Fi network"
 
-    val folderLabel = selectedFolder?.lastPathSegment?.substringAfterLast(':')?.substringAfterLast('/')
-        ?.takeIf { it.isNotBlank() } ?: "No folder selected"
-    val lanIp = remember { findLanIp() }
-    val accessUrl = if (lanIp != null) "http://" + lanIp + ":8080" else "Connect to Wi-Fi to get an IP"
-
-    MaterialTheme(
-        colorScheme = lightColorScheme(
-            primary = Blue, onPrimary = Color.White, background = Page,
-            surface = Color.White, onSurface = Ink, secondary = Green
-        )
-    ) {
-        Scaffold(
-            containerColor = Page,
-            topBar = {
-                TopAppBar(
-                    title = {
-                        Column {
-                            Text("PocketNode", fontWeight = FontWeight.Bold, color = Ink, fontSize = 21.sp)
-                            Text("Your phone. Your private cloud.", color = Muted, fontSize = 11.sp)
-                        }
-                    },
-                    actions = {
-                        Box {
-                            IconButton(onClick = { menuOpen = true }) {
-                                Icon(Icons.Default.MoreVert, contentDescription = "More options", tint = Ink)
-                            }
-                            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                                DropdownMenuItem(
-                                    text = { Text("Themes") },
-                                    leadingIcon = { Icon(Icons.Default.Palette, null) },
-                                    onClick = { menuOpen = false; showThemes = true }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("About PocketNode") },
-                                    leadingIcon = { Icon(Icons.Default.Info, null) },
-                                    onClick = { menuOpen = false; showAbout = true }
-                                )
-                            }
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Page)
-                )
-            }
-        ) { padding ->
+    MaterialTheme(colorScheme = lightColorScheme(primary = Blue, onPrimary = Color.White, background = Page, surface = Color.White, onSurface = Ink)) {
+        Scaffold(containerColor = Page, topBar = {
+            TopAppBar(title = { Column {
+                Text("PocketNode", fontWeight = FontWeight.Bold, fontSize = 21.sp, color = Ink)
+                Text("Your phone. Your private cloud.", color = Muted, fontSize = 11.sp)
+            } })
+        }) { padding ->
             Column(
-                modifier = Modifier.fillMaxSize().padding(padding)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 18.dp).padding(bottom = 28.dp),
+                Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Card(
-                    shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-                ) {
+                Card(shape = RoundedCornerShape(22.dp)) {
                     Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Box(Modifier.size(52.dp).background(PaleBlue, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.Cloud, contentDescription = null, tint = Blue, modifier = Modifier.size(30.dp))
+                            Box(Modifier.size(50.dp).background(Color(0xFFEAF3FF), RoundedCornerShape(15.dp)), contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.Cloud, null, tint = Blue, modifier = Modifier.size(30.dp))
                             }
                             Column(Modifier.weight(1f)) {
-                                Text("Global file access", fontWeight = FontWeight.Bold, fontSize = 17.sp, color = Ink)
-                                Text("Host your selected phone folder", color = Muted, fontSize = 12.sp)
+                                Text("Local file cloud", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                                Text("Access your selected folder on the same Wi-Fi", color = Muted, fontSize = 12.sp)
                             }
-                            Surface(color = Color(0xFFF0F2F6), shape = CircleShape) {
-                                Text("OFF", Modifier.padding(horizontal = 11.dp, vertical = 6.dp), color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                            }
-                        }
-                        HorizontalDivider(color = Color(0xFFEDF0F5))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text("Server control", fontWeight = FontWeight.SemiBold, color = Ink)
-                                Text("Server engine not connected yet", fontSize = 12.sp, color = Muted)
-                            }
-                            Button(
-                                onClick = { Toast.makeText(context, "Dashboard ready; server engine is not implemented yet.", Toast.LENGTH_LONG).show() },
-                                shape = RoundedCornerShape(14.dp),
-                                contentPadding = PaddingValues(horizontal = 15.dp, vertical = 12.dp)
-                            ) {
-                                Icon(Icons.Default.PowerSettingsNew, null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(7.dp))
-                                Text("Start")
+                            Surface(color = if (running) Color(0xFFE1F7ED) else Color(0xFFF0F2F6), shape = RoundedCornerShape(30.dp)) {
+                                Text(if (running) "ON" else "OFF", Modifier.padding(horizontal = 12.dp, vertical = 6.dp), color = if (running) Color(0xFF08764C) else Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             }
                         }
-                        Text("Start will activate after the local server and secure access modules are implemented.", color = Muted, fontSize = 11.sp)
+                        Button(onClick = onToggleServer, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(13.dp)) {
+                            Icon(Icons.Default.PowerSettingsNew, null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(if (running) "Stop hosting" else "Start hosting")
+                        }
+                        Text(if (running) "Keep PocketNode running in the foreground notification while you use it." else "Choose a folder and configure your login before starting.", color = Muted, fontSize = 12.sp)
                     }
                 }
 
-                SectionHeading("SETUP", "Configure before starting")
-                ActionCard(
-                    icon = { Icon(Icons.Default.FolderOpen, null, tint = Blue) },
-                    title = "Select folder",
-                    subtitle = if (selectedFolder == null) "Choose which folder PocketNode can access" else folderLabel,
-                    actionLabel = if (selectedFolder == null) "Choose" else "Change",
-                    onClick = onChooseFolder
-                )
-                ActionCard(
-                    icon = { Icon(Icons.Default.Security, null, tint = Blue) },
-                    title = "Username & password",
-                    subtitle = if (username.isBlank()) "Set credentials for your private website" else "Username: " + username + " · password entered",
-                    actionLabel = "Configure",
-                    onClick = { showCredentials = true }
-                )
-
-                SectionHeading("CONNECTION INFO", "Local address · Port 8080")
-                Card(
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-                ) {
+                Card(shape = RoundedCornerShape(20.dp)) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        InfoRow(Icons.Default.Router, "Phone IP address", lanIp ?: "Not connected to Wi-Fi")
-                        InfoRow(Icons.Default.NetworkCheck, "Website link", accessUrl)
-                        InfoRow(Icons.Default.Storage, "Port", "8080")
-                        InfoRow(Icons.Default.Cloud, "Global access", "Not configured")
-                        HorizontalDivider(color = Color(0xFFEDF0F5))
-                        Text(
-                            "Preview only: the website is not serving yet. This HTTP address will be local-network only, not global HTTPS.",
-                            color = Color(0xFF8A5B00), fontSize = 11.sp
-                        )
-                        OutlinedButton(
-                            onClick = {
-                                val clip = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                                clip.setPrimaryClip(android.content.ClipData.newPlainText("PocketNode address", accessUrl))
-                                Toast.makeText(context, "Address copied", Toast.LENGTH_SHORT).show()
-                            },
-                            enabled = lanIp != null,
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(13.dp)
-                        ) { Text("Copy local link") }
-                    }
-                }
-
-                Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = PaleBlue)) {
-                    Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
-                        Icon(Icons.Default.Info, null, tint = Blue)
-                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text("Setup checklist", fontWeight = FontWeight.SemiBold, color = Ink)
-                            Text(
-                                "Folder: " + (if (selectedFolder != null) "selected" else "needed") +
-                                    " · Login: " + (if (username.isNotBlank() && password.length >= 8) "entered for preview" else "needed"),
-                                color = Muted, fontSize = 12.sp
-                            )
-                            Text("Credentials are not saved yet. Do not use this prototype to expose files.", color = Muted, fontSize = 11.sp)
+                        Text("SETUP", color = Blue, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.2.sp)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Icon(Icons.Default.FolderOpen, null, tint = Blue)
+                            Column(Modifier.weight(1f)) {
+                                Text("Selected folder", fontWeight = FontWeight.SemiBold)
+                                Text(folderLabel, color = Muted, fontSize = 12.sp)
+                            }
+                            TextButton(onClick = onChooseFolder, enabled = !running) { Text(if (selectedFolder == null) "Choose" else "Change") }
+                        }
+                        HorizontalDivider(color = Color(0xFFE9EDF4))
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Icon(Icons.Default.Security, null, tint = Blue)
+                            Column(Modifier.weight(1f)) {
+                                Text("Website login", fontWeight = FontWeight.SemiBold)
+                                Text(if (configured) "Password verifier saved on this phone" else "Not configured · use a strong 12+ character password", color = Muted, fontSize = 12.sp)
+                            }
+                            TextButton(onClick = { showCredentials = true }, enabled = !running) { Text(if (configured) "Change" else "Set up") }
                         }
                     }
                 }
+
+                Card(shape = RoundedCornerShape(20.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("CONNECTION", color = Blue, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.2.sp)
+                        InfoRow(Icons.Default.Router, "Browser address", if (running) accessUrl else "Start hosting to open this link")
+                        InfoRow(Icons.Default.Storage, "Port", "8080 · local network only")
+                        Text("Global HTTPS tunnel is not included in this build. Do not port-forward 8080 or expose this HTTP link to the public internet.", color = Color(0xFF8A5B00), fontSize = 12.sp)
+                    }
+                }
+                Text("PocketNode 0.3.0 · SimGamelabs", color = Muted, fontSize = 11.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
             }
         }
-
         if (showCredentials) {
             AlertDialog(
                 onDismissRequest = { showCredentials = false },
-                title = { Text("Website login") },
+                title = { Text("Configure website login") },
                 text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        OutlinedTextField(value = username, onValueChange = { username = it }, label = { Text("Username") }, singleLine = true)
-                        OutlinedTextField(
-                            value = password, onValueChange = { password = it },
-                            label = { Text("Password (8+ characters)") }, singleLine = true,
-                            visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation()
-                        )
-                        Text("Prototype only: values stay in screen memory and are not persisted or used for authentication.", color = Muted, fontSize = 11.sp)
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        OutlinedTextField(value = username, onValueChange = { username = it }, label = { Text("Username (3–32 characters)") }, singleLine = true)
+                        OutlinedTextField(value = password, onValueChange = { password = it }, label = { Text("Password (12+ characters)") }, singleLine = true, visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation())
+                        Text("Only a salted password verifier is stored. Choose a password you do not use elsewhere.", color = Muted, fontSize = 11.sp)
                     }
                 },
-                confirmButton = { TextButton(onClick = { showCredentials = false }) { Text("Save for preview") } },
+                confirmButton = {
+                    TextButton(onClick = {
+                        onSaveCredentials(username.trim(), password)
+                        password = ""
+                        showCredentials = false
+                    }) { Text("Save") }
+                },
                 dismissButton = { TextButton(onClick = { showCredentials = false }) { Text("Cancel") } }
             )
-        }
-
-        if (showThemes) {
-            AlertDialog(
-                onDismissRequest = { showThemes = false },
-                title = { Text("Themes") },
-                text = {
-                    Column {
-                        listOf("Light", "Midnight", "Ocean").forEach { option ->
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                RadioButton(selected = themeName == option, onClick = { themeName = option })
-                                Text(option, modifier = Modifier.weight(1f))
-                            }
-                        }
-                        Text("Light theme is active in this first UI pass. Theme switching will be wired in the next UI refinement.", color = Muted, fontSize = 11.sp)
-                    }
-                },
-                confirmButton = { TextButton(onClick = { showThemes = false }) { Text("Done") } }
-            )
-        }
-
-        if (showAbout) {
-            AlertDialog(
-                onDismissRequest = { showAbout = false },
-                icon = { Icon(Icons.Default.Cloud, null, tint = Blue) },
-                title = { Text("PocketNode") },
-                text = { Text("A personal cloud hosted on your Android phone. By SimGamelabs.\n\nDashboard prototype · v0.1.0") },
-                confirmButton = { TextButton(onClick = { showAbout = false }) { Text("Close") } }
-            )
-        }
-    }
-}
-
-@Composable
-private fun SectionHeading(title: String, subtitle: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text(title, color = Blue, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-        Text(subtitle, color = Muted, fontSize = 12.sp)
-    }
-}
-
-@Composable
-private fun ActionCard(icon: @Composable () -> Unit, title: String, subtitle: String, actionLabel: String, onClick: () -> Unit) {
-    Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
-        Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.size(44.dp).background(PaleBlue, RoundedCornerShape(13.dp)), contentAlignment = Alignment.Center) { icon() }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(title, color = Ink, fontWeight = FontWeight.SemiBold)
-                Text(subtitle, color = Muted, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            }
-            TextButton(onClick = onClick) { Text(actionLabel) }
         }
     }
 }
@@ -315,19 +222,15 @@ private fun InfoRow(icon: androidx.compose.ui.graphics.vector.ImageVector, label
     }
 }
 
-private fun findLanIp(): String? {
-    return try {
-        val interfaces = java.net.NetworkInterface.getNetworkInterfaces()
-        while (interfaces.hasMoreElements()) {
-            val networkInterface = interfaces.nextElement()
-            val addresses = networkInterface.inetAddresses
-            while (addresses.hasMoreElements()) {
-                val address = addresses.nextElement()
-                if (!address.isLoopbackAddress && address is java.net.Inet4Address && address.hostAddress.startsWith("192.168.")) {
-                    return address.hostAddress
-                }
-            }
+private fun findLanIp(): String? = try {
+    val interfaces = java.net.NetworkInterface.getNetworkInterfaces()
+    while (interfaces.hasMoreElements()) {
+        val addresses = interfaces.nextElement().inetAddresses
+        while (addresses.hasMoreElements()) {
+            val address = addresses.nextElement()
+            if (!address.isLoopbackAddress && address is java.net.Inet4Address &&
+                (address.isSiteLocalAddress || address.hostAddress.startsWith("100.64."))) return address.hostAddress
         }
-        null
-    } catch (_: Exception) { null }
-}
+    }
+    null
+} catch (_: Exception) { null }
