@@ -371,7 +371,7 @@ private fun findLanIp(): String? {
             while (addresses.hasMoreElements()) {
                 val address = addresses.nextElement()
                 if (!address.isLoopbackAddress && address is java.net.Inet4Address &&
-                    (address.isSiteLocalAddress || address.hostAddress.startsWith("100.64."))) {
+                    (address.isSiteLocalAddress || address.hostAddress?.startsWith("100.64.") == true)) {
                     return address.hostAddress
                 }
             }

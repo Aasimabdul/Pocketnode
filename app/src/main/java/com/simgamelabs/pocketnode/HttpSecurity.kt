@@ -90,12 +90,10 @@ internal object HttpSecurity {
             !(uri.path.isNullOrEmpty() || uri.path == "/")) return false
 
         val requestHost = hostOnly(rawHost) ?: return false
-        if (publicOriginUri != null &&
-            uri.scheme.equals("https", ignoreCase = true) &&
-            uri.host?.equals(publicOriginUri.host, ignoreCase = true) == true &&
-            (uri.port == -1 || uri.port == 443) &&
-            requestHost.equals(publicOriginUri.host, ignoreCase = true)) {
-            return true
+        if (publicOriginUri != null && requestHost.equals(publicOriginUri.host, ignoreCase = true)) {
+            return uri.scheme.equals("https", ignoreCase = true) &&
+                uri.host?.equals(publicOriginUri.host, ignoreCase = true) == true &&
+                (uri.port == -1 || uri.port == 443)
         }
 
         if (!uri.scheme.equals("http", ignoreCase = true) ||
