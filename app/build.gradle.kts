@@ -4,6 +4,16 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val keystorePath = System.getenv("POCKETNODE_KEYSTORE_PATH")
+val keystorePassword = System.getenv("POCKETNODE_KEYSTORE_PASSWORD")
+val keyAliasEnv = System.getenv("POCKETNODE_KEY_ALIAS")
+val keyPasswordEnv = System.getenv("POCKETNODE_KEY_PASSWORD")
+val hasReleaseSigning = !keystorePath.isNullOrBlank() &&
+    !keystorePassword.isNullOrBlank() &&
+    !keyAliasEnv.isNullOrBlank() &&
+    !keyPasswordEnv.isNullOrBlank() &&
+    file(keystorePath).exists()
+
 android {
     namespace = "com.simgamelabs.pocketnode"
     compileSdk = 35
@@ -13,6 +23,24 @@ android {
         targetSdk = 35
         versionCode = 4
         versionName = "0.4.0"
+    }
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(keystorePath!!)
+                storePassword = keystorePassword
+                keyAlias = keyAliasEnv
+                keyPassword = keyPasswordEnv
+            }
+        }
+    }
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
     }
     buildFeatures { compose = true }
     compileOptions {

@@ -1,0 +1,45 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Cloud outline -->
+    <path
+        android:pathData="M31,66C24.5,65.5 20,60.3 20,54C20,47.9 24.8,42.8 31,42.2C32.7,32.7 41.2,26 51.2,26C59.3,26 66.3,30.6 69.6,37.7C78.1,35.8 86.4,40.8 88.6,49C94.4,50.6 98.5,55.8 98.5,62C98.5,69.7 92.2,76 84.5,76H35C33.4,76 32.1,75.7 31,75.2"
+        android:fillColor="#00000000"
+        android:strokeWidth="4.2"
+        android:strokeColor="#5EEAD4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Top node dots -->
+    <path
+        android:pathData="M54,18L54,26"
+        android:strokeWidth="2.8"
+        android:strokeColor="#7DD3FC"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M54,14m-3.2,0a3.2,3.2 0,1 1,6.4 0a3.2,3.2 0,1 1,-6.4 0"
+        android:fillColor="#7DD3FC" />
+    <!-- Inner folder -->
+    <path
+        android:fillColor="#93E5FF"
+        android:pathData="M34,47H49L53.5,51.5H72C74.8,51.5 77,53.7 77,56.5V74.5C77,77.3 74.8,79.5 72,79.5H34C31.2,79.5 29,77.3 29,74.5V52C29,49.2 31.2,47 34,47Z" />
+    <!-- Lock shackle -->
+    <path
+        android:pathData="M47,60V57.2C47,53.5 50,50.5 53.7,50.5C57.4,50.5 60.4,53.5 60.4,57.2V60"
+        android:fillColor="#00000000"
+        android:strokeWidth="3.1"
+        android:strokeColor="#081326"
+        android:strokeLineCap="round" />
+    <!-- Lock body -->
+    <path
+        android:fillColor="#081326"
+        android:pathData="M47,59H60.5C62.7,59 64.5,60.8 64.5,63V71.5C64.5,73.7 62.7,75.5 60.5,75.5H47C44.8,75.5 43,73.7 43,71.5V63C43,60.8 44.8,59 47,59Z" />
+    <!-- Keyhole -->
+    <path
+        android:pathData="M53.75,65.3m-2.3,0a2.3,2.3 0,1 1,4.6 0a2.3,2.3 0,1 1,-4.6 0"
+        android:fillColor="#5EEAD4" />
+    <path
+        android:fillColor="#5EEAD4"
+        android:pathData="M52.6,66.5H54.9L54.4,70.8H53.1Z" />
+</vector>

@@ -1,26 +1,19 @@
-# PocketNode 0.4.0 public HTTPS integration status
+# PocketNode v0.4.0 release status
 
-## Added in this candidate
+## Included in v0.4.0
 
-- Android setting for an exact custom HTTPS origin, persisted locally.
-- Host allowlisting for the configured public hostname while preserving private IPv4 and localhost access.
-- Same-origin validation for the configured HTTPS hostname and the existing local HTTP origin.
-- `Secure; HttpOnly; SameSite=Strict` session cookies when the request uses the configured public hostname.
-- Cloudflare Tunnel deployment instructions for a named tunnel, custom domain, always-on LAN gateway, and safe tunnel-token handling.
-- Unit tests for HTTPS-origin normalization and rejection cases.
+- Full responsive browser workspace served by the phone (`app/src/main/assets/index.html`) with 4 themes, category filters, grid/list toggle, search (`Ctrl+K`), sorting, breadcrumbs, phone storage stats, drag-and-drop chunked upload with progress/cancel, move-to-folder, bulk actions, and safe inline media/text/PDF preview.
+- Optional exact HTTPS public-origin setting persisted in Android (`TunnelSettings.kt`).
+- Strict Host/Origin/`Sec-Fetch-Site` validation, `Secure; HttpOnly; SameSite=Strict` cookies on the configured public HTTPS hostname, cookie clearing on logout, and session revocation endpoint (`/api/sessions/revoke`).
+- Safe RFC 5987 `Content-Disposition` filenames, single-range HTTP `206` streaming for video/audio seeking, and bounded per-`(ip, username)` + per-`ip` login rate limiting.
+- Pre-upload disk space check, destination folder verification, and stale temp-file cleanup.
+- Companion Cloudflare Tunnel kit (`deploy/cloudflare-tunnel/`) with Docker Compose, `.env.example`, `config.yml.example`, `start-tunnel.sh`, and `start-tunnel.ps1`.
+- Android adaptive launcher icon, setup checkmarks, Copy link / Open web buttons, Android 13+ notification permission flow, and foreground notification **Stop hosting** action.
+- JUnit tests for `TunnelSettings` and `HttpSecurity`, plus optional release keystore signing and `SHA256SUMS.txt` in CI.
 
-## Scope and limitations
+## Security model and limitations
 
-- The repository does not provision a Cloudflare account, register a domain, create DNS records, or start cloudflared on Android.
-- The documented connector runs on an always-on gateway PC on the same trusted LAN as the phone. It cannot reach the phone if the phone leaves that network unless an additional private route is configured.
-- HTTPS terminates at Cloudflare. The connector-to-phone origin leg is HTTP on the trusted LAN; this is not end-to-end encryption.
-- Saving a domain in the app does not mean the tunnel is running or a public URL is live.
-- Do not port-forward port 8080.
-
-## Required verification before stable release
-
-- GitHub Actions unit tests and debug APK build must pass.
-- Install on a real Android device; test Start/Stop, local HTTP, public HTTPS, Secure cookies, logout, session expiry, and folder-boundary operations.
-- Test allowed and blocked Host/Origin values, hostname mismatch, tunnel gateway restart, and a genuine external-network browser.
-- Confirm no port-forward exists and no tunnel token is committed or logged.
-- Validate uploads/downloads and the selected Android Storage Access Framework provider.
+- The app does not create a Cloudflare account, buy a domain, or embed `cloudflared` inside Android. Use the deployment kit in `deploy/cloudflare-tunnel/` to connect a custom domain (recommended), a quick test tunnel, or Termux.
+- HTTPS terminates at Cloudflare's edge. The connector-to-phone leg is plain HTTP on your trusted local network (or loopback if run via Termux on the same phone). This is not end-to-end encryption.
+- Do not port-forward port `8080`.
+- Real-device verification across Storage Access Framework providers and external networks is recommended before calling a build production-stable.

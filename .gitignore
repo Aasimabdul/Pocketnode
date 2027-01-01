@@ -1,0 +1,15 @@
+.gradle/
+build/
+app/build/
+local.properties
+*.iml
+.idea/
+.DS_Store
+Thumbs.db
+# Secrets — never commit!
+.env
+*.jks
+*.keystore
+*.pem
+credentials*.json
+release-artifact/
