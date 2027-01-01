@@ -31,7 +31,7 @@ class PocketNodeHttpServer(private val context: Context, private val credentials
             val requestHost = s.headers["host"] ?: ""
             val requestPort = requestHost.substringAfterLast(":", "80").toIntOrNull() ?: 80
             if (originUri == null || originUri.scheme != "http" ||
-                !originUri.host.equals(requestHost.substringBefore(":"), ignoreCase = true) ||
+                originUri.host?.equals(requestHost.substringBefore(":"), ignoreCase = true) != true ||
                 originUri.port != requestPort) return error(Response.Status.FORBIDDEN, "Cross-origin request rejected")
         }
         if (s.uri == "/" || s.uri == "/index.html") {
