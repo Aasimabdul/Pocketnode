@@ -27,9 +27,12 @@ class PocketNodeHttpServer(private val context: Context, private val credentials
         if (!isAllowedHost(s.headers["host"])) return error(Response.Status.BAD_REQUEST, "Use the phone IP address shown in PocketNode")
         val origin = s.headers["origin"]
         if (origin != null) {
-            val originHost = try { java.net.URI(origin).host } catch (_: Exception) { null }
-            val requestHost = s.headers["host"]?.substringBefore(":")
-            if (originHost == null || !originHost.equals(requestHost, ignoreCase = true)) return error(Response.Status.FORBIDDEN, "Cross-origin request rejected")
+            val originUri = try { java.net.URI(origin) } catch (_: Exception) { null }
+            val requestHost = s.headers["host"] ?: ""
+            val requestPort = requestHost.substringAfterLast(":", "80").toIntOrNull() ?: 80
+            if (originUri == null || originUri.scheme != "http" ||
+                !originUri.host.equals(requestHost.substringBefore(":"), ignoreCase = true) ||
+                originUri.port != requestPort) return error(Response.Status.FORBIDDEN, "Cross-origin request rejected")
         }
         if (s.uri == "/" || s.uri == "/index.html") {
             if (s.method != Method.GET) return error(Response.Status.METHOD_NOT_ALLOWED, "Method not allowed")
