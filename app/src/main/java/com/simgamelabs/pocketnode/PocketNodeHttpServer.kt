@@ -24,6 +24,13 @@ class PocketNodeHttpServer(private val context: Context, private val credentials
     private val uploadPrefs get() = context.getSharedPreferences("pocketnode_uploads", Context.MODE_PRIVATE)
 
     override fun serve(s: IHTTPSession): Response {
+        if (!isAllowedHost(s.headers["host"])) return error(Response.Status.BAD_REQUEST, "Use the phone IP address shown in PocketNode")
+        val origin = s.headers["origin"]
+        if (origin != null) {
+            val originHost = try { java.net.URI(origin).host } catch (_: Exception) { null }
+            val requestHost = s.headers["host"]?.substringBefore(":")
+            if (originHost == null || !originHost.equals(requestHost, ignoreCase = true)) return error(Response.Status.FORBIDDEN, "Cross-origin request rejected")
+        }
         if (s.uri == "/" || s.uri == "/index.html") {
             if (s.method != Method.GET) return error(Response.Status.METHOD_NOT_ALLOWED, "Method not allowed")
             val html = context.assets.open("index.html").bufferedReader(Charsets.UTF_8).use { it.readText() }
@@ -58,6 +65,19 @@ class PocketNodeHttpServer(private val context: Context, private val credentials
                 else -> error(Response.Status.NOT_FOUND, "Not found")
             }
         } catch (e: Exception) { error(Response.Status.BAD_REQUEST, e.message ?: "Request failed") }
+    }
+
+    private fun isAllowedHost(rawHost: String?): Boolean {
+        val host = rawHost?.substringBefore(":")?.trim()?.lowercase() ?: return false
+        if (host == "localhost") return true
+        if (!host.matches(Regex("[0-9]{1,3}(\\\\.[0-9]{1,3}){3}"))) return false
+        val octets = host.split(".").map { it.toIntOrNull() ?: return false }
+        if (octets.any { it !in 0..255 }) return false
+        return octets[0] == 10 || octets[0] == 127 ||
+            (octets[0] == 192 && octets[1] == 168) ||
+            (octets[0] == 172 && octets[1] in 16..31) ||
+            (octets[0] == 169 && octets[1] == 254) ||
+            (octets[0] == 100 && octets[1] in 64..127)
     }
 
     private fun login(s: IHTTPSession): Response {
