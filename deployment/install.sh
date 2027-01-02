@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Installs the PocketNode gateway on an Ubuntu 22.04/24.04 VPS.
+# Installs the PocketNode gateway on an Ubuntu 24.04 (or newer) VPS.
+# CERTBOT=/path/to/certbot overrides the snap install (used by the CI install test).
 # Usage: sudo ./deployment/install.sh <VPS_PUBLIC_IPV4> <email> [--staging]
 set -euo pipefail
 
@@ -12,9 +13,11 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 echo "==> Packages"
 apt-get update -q
 apt-get install -y -q nginx golang-go ufw snapd
-# Certificates for IP addresses need Certbot 5.4+, newer than the apt package.
-snap install certbot --classic 2>/dev/null || snap refresh certbot
-CERTBOT=/snap/bin/certbot
+if [[ -z "${CERTBOT:-}" ]]; then
+    # Certificates for IP addresses need Certbot 5.4+, newer than the apt package.
+    snap install certbot --classic 2>/dev/null || snap refresh certbot
+    CERTBOT=/snap/bin/certbot
+fi
 
 echo "==> Gateway"
 (cd "$ROOT/vps-gateway" && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /usr/local/bin/pocketnode-gateway .)
