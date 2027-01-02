@@ -17,7 +17,7 @@ git clone https://github.com/Aasimabdul/pocketnode && cd pocketnode
 sudo ./deployment/install.sh YOUR-VPS-IP you@example.com
 ```
 
-(Before this branch is merged, add `-b feature/pocketnode-global` to `git clone`.) Add `--staging` to rehearse without using certificate rate limits; browsers will not trust a staging certificate.
+Add `--staging` to rehearse without using certificate rate limits; browsers will not trust a staging certificate.
 
 The installer ends by printing a `pocketnode://…` pairing code. Treat it like a password.
 
