@@ -26,6 +26,7 @@ sudo chmod 755 $DATA
 sudo nginx -t 2>>$OUT/result.txt && sudo systemctl restart nginx; check "nginx config" $? 0
 
 # --- phone side ---
+adb shell settings put global hide_error_dialogs 1  # slow emulators show "Launcher isn't responding"
 adb install -r $APK >/dev/null
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS
 adb shell mkdir -p /sdcard/Documents/pnshare

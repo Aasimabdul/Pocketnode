@@ -10,6 +10,8 @@ Browser ──HTTPS :443──> Nginx ──loopback──> pocketnode-gateway �
 
 You need an Ubuntu 24.04+ VPS with a public IPv4 address, and ports 80, 443 and 8443 open in the provider's firewall.
 
+On Oracle Cloud images the installer uses iptables instead of UFW, because [UFW can stop those instances from booting](https://docs.oracle.com/en-us/iaas/Content/Compute/References/bestpracticescompute.htm). Do not enable UFW there by hand.
+
 On the VPS:
 
 ```sh

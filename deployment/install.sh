@@ -10,9 +10,20 @@ TUNNEL_PORT="${TUNNEL_PORT:-8443}"
 [[ $IP =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ && $EMAIL == *@* ]] || { echo "Usage: sudo $0 <VPS_PUBLIC_IPV4> <email> [--staging]"; exit 1; }
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
+# Oracle's Ubuntu images can fail to boot after UFW edits their firewall, so use iptables there.
+if [[ -z "${FIREWALL:-}" ]]; then
+    FIREWALL=ufw
+    grep -qi oraclecloud /sys/class/dmi/id/chassis_asset_tag 2>/dev/null && FIREWALL=iptables
+fi
+
 echo "==> Packages"
 apt-get update -q
-apt-get install -y -q nginx golang-go ufw snapd
+apt-get install -y -q nginx golang-go snapd
+if [[ $FIREWALL == ufw ]]; then
+    apt-get install -y -q ufw
+elif ! command -v netfilter-persistent >/dev/null; then
+    DEBIAN_FRONTEND=noninteractive apt-get install -y -q iptables-persistent
+fi
 if [[ -z "${CERTBOT:-}" ]]; then
     # Certificates for IP addresses need Certbot 5.4+, newer than the apt package.
     snap install certbot --classic 2>/dev/null || snap refresh certbot
@@ -30,16 +41,24 @@ systemctl daemon-reload
 systemctl enable pocketnode-gateway
 systemctl restart pocketnode-gateway
 
-echo "==> Firewall"
-# Allow the port SSH really listens on before enabling the firewall.
-for port in $(sshd -T 2>/dev/null | awk '/^port /{print $2}') ${SSH_CONNECTION:+$(echo "$SSH_CONNECTION" | awk '{print $4}')}; do
-    ufw allow "$port/tcp"
-done
-ufw allow OpenSSH || true
-ufw allow 80/tcp
-ufw allow 443/tcp
-ufw allow "$TUNNEL_PORT/tcp"
-ufw --force enable
+echo "==> Firewall ($FIREWALL)"
+if [[ $FIREWALL == ufw ]]; then
+    # Allow the port SSH really listens on before enabling the firewall.
+    for port in $(sshd -T 2>/dev/null | awk '/^port /{print $2}') ${SSH_CONNECTION:+$(echo "$SSH_CONNECTION" | awk '{print $4}')}; do
+        ufw allow "$port/tcp"
+    done
+    ufw allow OpenSSH || true
+    ufw allow 80/tcp
+    ufw allow 443/tcp
+    ufw allow "$TUNNEL_PORT/tcp"
+    ufw --force enable
+else
+    # Only add accept rules above the image's reject rule; existing rules stay.
+    for port in 80 443 "$TUNNEL_PORT"; do
+        iptables -C INPUT -p tcp --dport "$port" -j ACCEPT 2>/dev/null || iptables -I INPUT -p tcp --dport "$port" -j ACCEPT
+    done
+    netfilter-persistent save
+fi
 
 echo "==> Nginx and certificate"
 install -d /var/www/pocketnode

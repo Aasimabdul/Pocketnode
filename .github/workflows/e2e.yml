@@ -35,6 +35,10 @@ jobs:
         with: { name: e2e-results, path: tests/out }
   installer:
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        firewall: [ufw, iptables]
     steps:
       - uses: actions/checkout@v4
-      - run: bash tests/install-test.sh
+      - run: bash tests/install-test.sh ${{ matrix.firewall }}
