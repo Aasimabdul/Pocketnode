@@ -11,24 +11,26 @@ import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.FilterInputStream
 import java.io.InputStream
-import java.net.URI
+import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
 /**
- * HTTP origin for LAN use; when a bare HTTPS origin is configured, serves that exact hostname
- * through a trusted HTTPS tunnel with Secure cookies and strict Host/Origin validation.
+ * Serves the dashboard and file API. LAN browsers connect directly over HTTP. Internet browsers
+ * arrive through the VPS tunnel on loopback, marked with the pairing secret that only the
+ * gateway knows; those requests are treated as HTTPS requests for the VPS address.
  */
 class PocketNodeHttpServer(
     private val context: Context,
     private val credentials: NodeCredentials,
     private val treeUri: Uri,
     port: Int = 8080,
-    publicOrigin: String? = null
+    private val pairing: () -> PairingCode? = { null }
 ) : NanoHTTPD("0.0.0.0", port) {
-    private data class Session(val username: String, val expiresAt: Long)
+    private data class Session(val username: String, val expiresAt: Long, val createdAt: Long, val csrf: String)
     private data class Attempt(var failures: Int = 0, var blockedUntil: Long = 0, var lastSeen: Long = 0)
+    private data class Client(val ip: String, val remote: Boolean)
 
     private val sessions = ConcurrentHashMap<String, Session>()
     private val accountAttempts = ConcurrentHashMap<String, Attempt>()
@@ -36,24 +38,41 @@ class PocketNodeHttpServer(
     private val uploads = ConcurrentHashMap<String, File>()
     private val random = SecureRandom()
     private val gateway get() = FolderGateway(context, treeUri)
+    private val audit = AuditLog(context)
     private val sessionDuration = TimeUnit.MINUTES.toMillis(30)
+    private val sessionLimit = TimeUnit.HOURS.toMillis(12)
     private val maxUploadBytes = 8L * 1024 * 1024 * 1024
     private val uploadPrefs get() = context.getSharedPreferences("pocketnode_uploads", Context.MODE_PRIVATE)
-    private val publicOriginValue: String = publicOrigin?.takeIf { it.isNotBlank() }?.let(::normalizePublicOrigin) ?: ""
-    private val publicOriginUri: URI? = publicOriginValue.takeIf { it.isNotBlank() }?.let(::URI)
 
     init {
         cleanupStaleUploads()
     }
 
+    /** Null means the request claims to come from the gateway but cannot prove it. */
+    private fun client(s: IHTTPSession): Client? {
+        val mark = s.headers["x-pn-tunnel"] ?: return Client(s.remoteIpAddress ?: "unknown", false)
+        val code = pairing() ?: return null
+        val local = s.remoteIpAddress == "127.0.0.1" || s.remoteIpAddress == "::1"
+        if (!local || !MessageDigest.isEqual(mark.toByteArray(), code.secret.toByteArray())) return null
+        return Client(s.headers["x-real-ip"]?.take(45) ?: "unknown", true)
+    }
+
+    private fun randomHex(bytes: Int) = ByteArray(bytes).also(random::nextBytes).joinToString("") { "%02x".format(it) }
+
+    private fun cookie(value: String, maxAge: Int, remote: Boolean) =
+        "pocketnode_session=$value; HttpOnly; SameSite=Strict; Path=/; Max-Age=$maxAge" + if (remote) "; Secure" else ""
+
     override fun serve(s: IHTTPSession): Response {
         val rawHost = s.headers["host"]
-        if (!HttpSecurity.isAllowedHost(rawHost, publicOriginUri)) {
-            return error(Response.Status.BAD_REQUEST, "Use the configured phone address or public hostname")
-        }
+        val client = client(s) ?: return error(Response.Status.FORBIDDEN, "Invalid gateway request")
         val origin = s.headers["origin"]
-        if (origin != null && !HttpSecurity.isAllowedOrigin(origin, rawHost, publicOriginUri)) {
-            return error(Response.Status.FORBIDDEN, "Cross-origin request rejected")
+        if (client.remote) {
+            val host = pairing()?.host
+            if (rawHost?.removeSuffix(":443") != host) return error(Response.Status.BAD_REQUEST, "Open PocketNode with the VPS address")
+            if (origin != null && origin != "https://$host") return error(Response.Status.FORBIDDEN, "Cross-origin request rejected")
+        } else {
+            if (!HttpSecurity.isAllowedHost(rawHost, null)) return error(Response.Status.BAD_REQUEST, "Use the phone IP address shown in PocketNode")
+            if (origin != null && !HttpSecurity.isAllowedOrigin(origin, rawHost, null)) return error(Response.Status.FORBIDDEN, "Cross-origin request rejected")
         }
         val fetchSite = s.headers["sec-fetch-site"]?.lowercase()
         if (s.method != Method.GET && s.method != Method.HEAD && fetchSite == "cross-site") {
@@ -95,30 +114,35 @@ class PocketNodeHttpServer(
                 Response.Status.OK,
                 JSONObject()
                     .put("ok", true)
-                    .put("version", "0.4.0")
+                    .put("version", VERSION)
                     .put("authConfigured", credentials.isConfigured())
-                    .put("mode", if (HttpSecurity.isPublicRequest(rawHost, publicOriginUri)) "https" else "lan")
+                    .put("mode", if (client.remote) "https" else "lan")
             )
         }
-        if (s.uri == "/api/login" && s.method == Method.POST) return login(s)
+        if (s.uri == "/api/login" && s.method == Method.POST) return login(s, client)
         if (s.uri == "/api/logout" && s.method == Method.POST) {
             token(s)?.let(sessions::remove)
-            val secure = if (HttpSecurity.isPublicRequest(rawHost, publicOriginUri)) "; Secure" else ""
             return json(Response.Status.OK, JSONObject().put("ok", true)).also {
-                it.addHeader("Set-Cookie", "pocketnode_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0$secure")
+                it.addHeader("Set-Cookie", cookie("", 0, client.remote))
             }
         }
         val user = authenticated(s) ?: return error(Response.Status.UNAUTHORIZED, "Authentication required")
+        // Cookie-authenticated changes also need the token only our own page can read.
+        val viaCookie = s.headers["authorization"] == null
+        if (viaCookie && s.method != Method.GET && s.method != Method.HEAD && s.headers["x-csrf-token"] != user.csrf) {
+            return error(Response.Status.FORBIDDEN, "Missing or invalid CSRF token. Reload the page.")
+        }
         return try {
             when {
-                s.uri == "/api/me" && s.method == Method.GET -> json(Response.Status.OK, JSONObject().put("username", user.username))
-                s.uri == "/api/info" && s.method == Method.GET -> serverInfo(rawHost, user.username)
+                s.uri == "/api/me" && s.method == Method.GET -> json(Response.Status.OK, JSONObject().put("username", user.username).put("csrfToken", user.csrf))
+                s.uri == "/api/audit" && s.method == Method.GET -> auditEvents()
+                s.uri == "/api/info" && s.method == Method.GET -> serverInfo(client, user.username)
                 s.uri == "/api/sessions/revoke" && s.method == Method.POST -> {
                     val count = sessions.size
                     sessions.clear()
-                    val secure = if (HttpSecurity.isPublicRequest(rawHost, publicOriginUri)) "; Secure" else ""
+                    audit.add("Signed out all sessions", client.ip)
                     json(Response.Status.OK, JSONObject().put("ok", true).put("revoked", count)).also {
-                        it.addHeader("Set-Cookie", "pocketnode_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0$secure")
+                        it.addHeader("Set-Cookie", cookie("", 0, client.remote))
                     }
                 }
                 s.uri == "/api/files" && s.method == Method.GET -> {
@@ -128,26 +152,37 @@ class PocketNodeHttpServer(
                 s.uri == "/api/folders" && s.method == Method.POST -> {
                     val b = body(s)
                     val parent = b.optString("parent").ifBlank { gateway.rootId() }
-                    json(Response.Status.CREATED, JSONObject().put("id", gateway.createFolder(parent, b.getString("name"))))
+                    val id = gateway.createFolder(parent, b.getString("name"))
+                    audit.add("Created folder ${b.getString("name")}", client.ip)
+                    json(Response.Status.CREATED, JSONObject().put("id", id))
                 }
                 s.uri == "/api/rename" && s.method == Method.POST -> {
                     val b = body(s)
-                    json(Response.Status.OK, JSONObject().put("id", gateway.rename(b.getString("id"), b.getString("name"))))
+                    val id = gateway.rename(b.getString("id"), b.getString("name"))
+                    audit.add("Renamed an item to ${b.getString("name")}", client.ip)
+                    json(Response.Status.OK, JSONObject().put("id", id))
                 }
                 s.uri == "/api/move" && s.method == Method.POST -> {
                     val b = body(s)
                     val sourceParent = b.optString("sourceParent").takeIf { it.isNotBlank() }
-                    json(Response.Status.OK, JSONObject().put("id", gateway.move(b.getString("id"), b.getString("destinationParent"), sourceParent)))
+                    val id = gateway.move(b.getString("id"), b.getString("destinationParent"), sourceParent)
+                    audit.add("Moved an item", client.ip)
+                    json(Response.Status.OK, JSONObject().put("id", id))
                 }
                 s.uri == "/api/delete" && s.method == Method.POST -> {
-                    gateway.delete(body(s).getString("id"))
+                    val id = body(s).getString("id")
+                    val name = gateway.metadata(id)?.name ?: "item"
+                    gateway.delete(id)
+                    audit.add("Deleted $name", client.ip)
                     json(Response.Status.OK, JSONObject().put("ok", true))
                 }
-                s.uri == "/api/download" && s.method == Method.GET -> serveFile(s, inline = false)
+                s.uri == "/api/download" && s.method == Method.GET -> serveFile(s, inline = false).also {
+                    if (s.headers["range"] == null) audit.add("Downloaded a file", client.ip)
+                }
                 s.uri == "/api/preview" && s.method == Method.GET -> serveFile(s, inline = true)
                 s.uri == "/api/upload/start" && s.method == Method.POST -> startUpload(s)
                 s.uri == "/api/upload/chunk" && s.method == Method.POST -> uploadChunk(s)
-                s.uri == "/api/upload/finish" && s.method == Method.POST -> finishUpload(s)
+                s.uri == "/api/upload/finish" && s.method == Method.POST -> finishUpload(s).also { audit.add("Uploaded a file", client.ip) }
                 s.uri == "/api/upload/cancel" && s.method == Method.POST -> cancelUpload(s)
                 else -> error(Response.Status.NOT_FOUND, "Not found")
             }
@@ -158,30 +193,48 @@ class PocketNodeHttpServer(
         }
     }
 
-    private fun serverInfo(rawHost: String?, username: String): Response {
+    private fun serverInfo(client: Client, username: String): Response {
         val (freeBytes, totalBytes) = try {
             val stats = StatFs(context.filesDir.absolutePath)
             stats.availableBytes to stats.totalBytes
         } catch (_: Exception) {
             -1L to -1L
         }
-        val mode = if (HttpSecurity.isPublicRequest(rawHost, publicOriginUri)) "https" else "lan"
+        val tunnel = NodeStats.tunnel
+        val publicUrl = pairing()?.publicUrl.orEmpty()
         return json(
             Response.Status.OK,
             JSONObject()
                 .put("username", username)
-                .put("version", "0.4.0")
-                .put("mode", mode)
-                .put("publicOrigin", publicOriginValue)
+                .put("version", VERSION)
+                .put("mode", if (client.remote) "https" else "lan")
+                .put("publicOrigin", publicUrl)
                 .put("rootId", gateway.rootId())
                 .put("freeBytes", freeBytes)
                 .put("totalBytes", totalBytes)
                 .put("activeSessions", sessions.size)
+                .put("uptimeMs", System.currentTimeMillis() - NodeStats.startedAt)
+                .put("network", NodeStats.network(context))
+                .put("bytesSent", NodeStats.bytesSent.get())
+                .put("bytesReceived", NodeStats.bytesReceived.get())
+                .put("yourIp", client.ip)
+                .put("tunnel", JSONObject()
+                    .put("paired", publicUrl.isNotEmpty())
+                    .put("state", tunnel.state.name)
+                    .put("connectedSince", tunnel.connectedSince)
+                    .put("reconnects", tunnel.reconnects)
+                    .put("lastError", tunnel.lastError ?: ""))
         )
     }
 
-    private fun login(s: IHTTPSession): Response {
-        val ip = s.remoteIpAddress ?: "unknown"
+    private fun auditEvents(): Response {
+        val events = org.json.JSONArray()
+        audit.recent().forEach { (time, ip, event) -> events.put(JSONObject().put("time", time).put("ip", ip).put("event", event)) }
+        return json(Response.Status.OK, JSONObject().put("events", events))
+    }
+
+    private fun login(s: IHTTPSession, client: Client): Response {
+        val ip = client.ip
         val now = System.currentTimeMillis()
         pruneAttempts(now)
 
@@ -216,6 +269,7 @@ class PocketNodeHttpServer(
                         ipState.blockedUntil = now + TimeUnit.MINUTES.toMillis(5)
                     }
                 }
+                audit.add("Failed sign-in", ip)
                 return error(Response.Status.UNAUTHORIZED, "Invalid username or password")
             }
             acctState.failures = 0
@@ -224,11 +278,12 @@ class PocketNodeHttpServer(
                 ipState.failures = 0
                 ipState.blockedUntil = 0
             }
-            val key = ByteArray(32).also(random::nextBytes).joinToString("") { "%02x".format(it) }
-            sessions[key] = Session(username, now + sessionDuration)
-            val secure = if (HttpSecurity.isPublicRequest(s.headers["host"], publicOriginUri)) "; Secure" else ""
-            return json(Response.Status.OK, JSONObject().put("username", username).put("expiresIn", sessionDuration)).also {
-                it.addHeader("Set-Cookie", "pocketnode_session=$key; HttpOnly; SameSite=Strict; Path=/; Max-Age=1800$secure")
+            val key = randomHex(32)
+            val csrf = randomHex(32)
+            sessions[key] = Session(username, now + sessionDuration, now, csrf)
+            audit.add("Signed in", ip)
+            return json(Response.Status.OK, JSONObject().put("username", username).put("expiresIn", sessionDuration).put("csrfToken", csrf)).also {
+                it.addHeader("Set-Cookie", cookie(key, (sessionLimit / 1000).toInt(), client.remote))
             }
         }
     }
@@ -245,7 +300,7 @@ class PocketNodeHttpServer(
         sessions.entries.removeIf { it.value.expiresAt < now }
         val key = token(s) ?: return null
         val found = sessions[key] ?: return null
-        if (found.expiresAt < now) {
+        if (found.expiresAt < now || now - found.createdAt > sessionLimit) {
             sessions.remove(key)
             return null
         }
@@ -368,6 +423,7 @@ class PocketNodeHttpServer(
         val chunk = File(path)
         require(file.length() + chunk.length() <= meta.getLong("size")) { "Chunk exceeds declared upload size" }
         require(file.length() + chunk.length() <= maxUploadBytes) { "Upload too large" }
+        NodeStats.bytesReceived.addAndGet(chunk.length())
         FileInputStream(chunk).use { input -> FileOutputStream(file, true).use { output -> input.copyTo(output, 65536) } }
         uploads[id] = file
         return json(Response.Status.OK, JSONObject().put("received", file.length()))
@@ -432,6 +488,10 @@ class PocketNodeHttpServer(
         super.stop()
     }
 
+    companion object {
+        const val VERSION = "0.5.0"
+    }
+
     private class DescriptorRangeInputStream(
         private val pfd: ParcelFileDescriptor,
         start: Long,
@@ -459,7 +519,10 @@ class PocketNodeHttpServer(
             if (remaining <= 0L) return -1
             val maxRead = len.toLong().coerceAtMost(remaining).toInt()
             val n = super.read(b, off, maxRead)
-            if (n > 0) remaining -= n
+            if (n > 0) {
+                remaining -= n
+                NodeStats.bytesSent.addAndGet(n.toLong())
+            }
             return n
         }
 

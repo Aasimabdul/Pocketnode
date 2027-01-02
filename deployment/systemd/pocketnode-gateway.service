@@ -1,0 +1,26 @@
+[Unit]
+Description=PocketNode Global gateway
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=pocketnode
+Group=pocketnode
+EnvironmentFile=/etc/pocketnode-gateway.env
+ExecStart=/usr/local/bin/pocketnode-gateway serve -public-host ${PUBLIC_HOST} -tunnel-port ${TUNNEL_PORT}
+Restart=always
+RestartSec=3
+StateDirectory=pocketnode-gateway
+StateDirectoryMode=0700
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6
+MemoryMax=256M
+
+[Install]
+WantedBy=multi-user.target
