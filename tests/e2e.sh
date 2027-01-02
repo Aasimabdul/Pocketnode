@@ -63,6 +63,9 @@ adb shell input swipe 500 600 500 2000 200; sleep 2
 tap "Start hosting"; sleep 8; shot hosting
 for _ in $(seq 1 20); do curl -s 127.0.0.1:9000/gateway/health | grep -q '"deviceOnline":true' && break; sleep 2; done
 check "phone connected to gateway" "$(curl -s 127.0.0.1:9000/gateway/health | grep -o '"deviceOnline":true')" '"deviceOnline":true'
+if ! curl -s 127.0.0.1:9000/gateway/health | grep -q '"deviceOnline":true'; then
+  log "app screen: $(ui | grep -o 'text="[^"]\+"' | head -40 | tr '\n' ' ')"
+fi
 
 # --- browser side, through Nginx HTTPS ---
 J=$DATA/jar
