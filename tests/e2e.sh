@@ -51,15 +51,18 @@ for node in re.findall(r"<node [^>]*>",sys.stdin.read()):
   return 1
 }
 hide_keyboard() { if adb shell dumpsys input_method | grep -q "mInputShown=true"; then adb shell input keyevent 4; sleep 2; fi; }
+# Compose text fields drop characters when a long string is injected at once, so type in pieces.
+type_text() { local s="$1"; while [ -n "$s" ]; do adb shell "input text '${s:0:8}'"; s="${s:8}"; sleep 0.7; done; sleep 1; }
 has() { ui | grep -qi "$1"; }
 adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 8
 tap "Choose"; shot picker
 if ! has "Documents"; then tap "Show roots"; tap "$(adb shell getprop ro.product.model | tr -d '\r')" || tap "sdk_gphone64_x86_64"; fi
 tap "Documents"; tap "pnshare"; tap "Use this folder"; tap "Allow"
-tap "Set up"; tap "Username (3–32 characters)"; adb shell input text $USERNAME; sleep 1
-tap "Password (12+ characters)"; adb shell input text $PASSWORD; sleep 1; hide_keyboard; tap "Save"
+tap "Set up"; tap "Username (3–32 characters)"; type_text "$USERNAME"
+tap "Password (12+ characters)"; type_text "$PASSWORD"; hide_keyboard; tap "Save"
 adb shell input swipe 500 1800 500 600 300; sleep 2
-tap "Pairing code from your VPS"; adb shell "input text '$CODE'"; sleep 2; hide_keyboard; tap "Pair with VPS"; shot paired
+tap "Pairing code from your VPS"; type_text "$CODE"; hide_keyboard; tap "Pair with VPS"; shot paired
+has "Global address" || log "FAIL pairing was not accepted"
 adb shell input swipe 500 600 500 2000 200; sleep 2
 tap "Start hosting"; sleep 8; shot hosting
 for _ in $(seq 1 20); do curl -s 127.0.0.1:9000/gateway/health | grep -q '"deviceOnline":true' && break; sleep 2; done
