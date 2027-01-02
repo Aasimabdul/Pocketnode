@@ -214,7 +214,7 @@ body[data-theme="paper"] .login-art{background:radial-gradient(circle at 70% 24%
       <div class="float-chip chip-a">🔒 Session protected</div>
       <div class="float-chip chip-b">🌐 HTTPS tunnel ready</div>
     </div>
-    <div class="muted" style="font-size:11px;position:relative;z-index:1">PocketNode 0.4.0 · SimGamelabs</div>
+    <div class="muted" style="font-size:11px;position:relative;z-index:1">PocketNode 0.5.0 · SimGamelabs</div>
   </div>
   <div class="login-panel">
     <span class="eyebrow">Private workspace</span>
@@ -364,7 +364,7 @@ body[data-theme="paper"] .login-art{background:radial-gradient(circle at 70% 24%
 
       <div class="footer-note">
         <span id="footerSecurity">Direct access to your phone’s selected folder · Session expires after 30 min idle.</span>
-        <span>PocketNode 0.4.0 · SimGamelabs</span>
+        <span>PocketNode 0.5.0 · SimGamelabs</span>
       </div>
     </main>
   </div>
@@ -460,7 +460,9 @@ body[data-theme="paper"] .login-art{background:radial-gradient(circle at 70% 24%
     return ['image/png','image/jpeg','image/gif','image/webp','video/mp4','video/webm','audio/mpeg','audio/mp4','audio/ogg','audio/wav','text/plain','application/pdf'].includes(m);
   }
 
+  let csrfToken = '';
   async function api(path, options = {}) {
+    if (options.method && options.method !== 'GET') options = {...options, headers: {...(options.headers || {}), 'X-CSRF-Token': csrfToken}};
     const res = await fetch(path, {credentials: 'same-origin', cache: 'no-store', ...options});
     if (!res.ok) {
       let msg = 'Request failed (' + res.status + ')';
@@ -488,13 +490,13 @@ body[data-theme="paper"] .login-art{background:radial-gradient(circle at 70% 24%
       pill.innerHTML = '<i class="dot"></i> HTTPS Global';
       loginNote.textContent = 'Connected over HTTPS with Secure, HttpOnly session cookies.';
       eyebrow.textContent = 'GLOBAL HTTPS ACCESS';
-      footer.textContent = 'Connected over HTTPS' + (origin ? ' (' + origin + ')' : '') + ' · Transport encrypted to tunnel edge.';
+      footer.textContent = 'Connected over HTTPS' + (origin ? ' (' + origin + ')' : '') + ' · Routed through your VPS.';
     } else {
       pill.className = 'pill warn';
       pill.innerHTML = '<i class="dot"></i> Local Wi-Fi HTTP';
       loginNote.textContent = 'Plain HTTP local-network mode. Only sign in on a trusted Wi-Fi network.';
       eyebrow.textContent = 'LOCAL NETWORK MODE';
-      footer.textContent = 'Local Wi-Fi HTTP connection · Use a configured HTTPS tunnel for internet access.';
+      footer.textContent = 'Local Wi-Fi HTTP connection · Pair the phone with your VPS for internet access.';
     }
   }
 
@@ -541,6 +543,7 @@ body[data-theme="paper"] .login-art{background:radial-gradient(circle at 70% 24%
     }
     try {
       const me = await api('/api/me');
+      csrfToken = me.csrfToken || '';
       await showWorkspace(me.username);
     } catch {
       showLogin();
@@ -886,19 +889,53 @@ body[data-theme="paper"] .login-art{background:radial-gradient(circle at 70% 24%
     });
   }
 
-  function openAbout() {
-    const mode = info?.mode === 'https' ? 'Global HTTPS (via configured tunnel)' : 'Local Wi-Fi HTTP only';
+  function formatDuration(ms) {
+    const m = Math.max(0, Math.floor(Number(ms || 0) / 60000));
+    return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min';
+  }
+
+  async function openAbout() {
+    let audit = [];
+    let health = '';
+    const started = performance.now();
+    try { info = await api('/api/info'); health = 'Phone answered in ' + Math.round(performance.now() - started) + ' ms'; }
+    catch (e) { health = 'Diagnostics failed: ' + e.message; }
+    try { audit = (await api('/api/audit')).events || []; } catch {}
+    const remote = info?.mode === 'https';
+    const t = info?.tunnel || {};
+    const states = {ONLINE: 'Connected', CONNECTING: 'Connecting', RETRYING: 'Retrying', OFF: 'Off'};
+    const row = (label, value) => '<div><strong>' + label + ':</strong> ' + esc(value) + '</div>';
     showModal(
-      '<h2>Connection & status</h2><p>PocketNode 0.4.0 · SimGamelabs</p>' +
+      '<h2>Connection & status</h2><p>PocketNode 0.5.0 · SimGamelabs</p>' +
       '<div class="secure-note" style="margin-top:0;line-height:1.8">' +
-        '<div><strong>Mode:</strong> ' + esc(mode) + '</div>' +
-        '<div><strong>Signed in as:</strong> ' + esc(username) + '</div>' +
-        (info?.publicOrigin ? '<div><strong>Public origin:</strong> ' + esc(info.publicOrigin) + '</div>' : '') +
-        '<div><strong>Active sessions:</strong> ' + esc(info?.activeSessions ?? 1) + '</div>' +
-        '<div><strong>Note:</strong> HTTPS encrypts traffic to the tunnel edge; files remain stored on your Android phone (not end-to-end encrypted).</div>' +
+        row('Your route', remote ? 'Internet, through your VPS (HTTPS)' : 'Local Wi-Fi (HTTP)') +
+        row('Diagnostics', health) +
+        row('VPS tunnel', t.paired ? (states[t.state] || 'Unknown') : 'Not paired') +
+        (t.connectedSince ? row('Tunnel up for', formatDuration(Date.now() - t.connectedSince)) : '') +
+        (t.reconnects ? row('Reconnects', t.reconnects) : '') +
+        (t.lastError ? row('Last tunnel error', t.lastError) : '') +
+        (info?.publicOrigin ? row('Global address', info.publicOrigin) : '') +
+        row('Server uptime', formatDuration(info?.uptimeMs)) +
+        row('Phone network', info?.network || 'Unknown') +
+        row('Transferred', formatSize(info?.bytesSent) + ' sent · ' + formatSize(info?.bytesReceived) + ' received') +
+        row('Your IP address', info?.yourIp || 'Unknown') +
+        row('Signed in as', username) +
+        row('Active sessions', info?.activeSessions ?? 1) +
       '</div>' +
-      '<div class="modal-actions"><button class="btn primary" data-close>Got it</button></div>'
+      '<h2 style="margin-top:16px;font-size:16px">Security</h2>' +
+      '<p>Sessions end after 30 minutes idle or 12 hours. The VPS decrypts HTTPS before forwarding, so this is not end-to-end encryption.</p>' +
+      '<div class="secure-note" style="margin-top:0;max-height:180px;overflow:auto;font-size:11px">' +
+        (audit.length ? audit.map(e => '<div>' + esc(new Date(e.time).toLocaleString()) + ' · ' + esc(e.event) + ' · ' + esc(e.ip) + '</div>').join('') : 'No activity recorded yet.') +
+      '</div>' +
+      '<div class="modal-actions"><button class="btn danger" id="revokeAll">Sign out all devices</button><button class="btn primary" data-close>Close</button></div>'
     );
+    const revoke = $('#revokeAll');
+    if (revoke) revoke.onclick = async () => {
+      try { await post('/api/sessions/revoke', {}); } catch {}
+      closeModal();
+      showLogin();
+      toast('All sessions revoked');
+    };
   }
 
   async function uploadFiles(fileList) {
@@ -971,6 +1008,7 @@ body[data-theme="paper"] .login-art{background:radial-gradient(circle at 70% 24%
         password: $('#password').value
       });
       $('#password').value = '';
+      csrfToken = r.csrfToken || '';
       await showWorkspace(r.username);
     } catch (err) {
       $('#loginError').textContent = err.message;

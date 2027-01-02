@@ -121,6 +121,7 @@ class FolderGateway(private val context: Context, private val tree: Uri) {
         require(id.isNotBlank() && id.length <= 2048 && id.none { it.code < 32 }) { "Invalid document id" }
         // SAF document IDs are opaque. Accept only the selected root or descendants of its ID.
         require(id == rootId || id.startsWith(rootId.trimEnd('/') + "/")) { "Item is outside the selected folder" }
+        require(id.removePrefix(rootId).split('/').none { it == ".." || it == "." }) { "Invalid document id" }
     }
 
     private fun safeName(name: String) {
