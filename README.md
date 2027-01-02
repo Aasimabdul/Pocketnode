@@ -2,38 +2,29 @@
 
 **Your phone. Your files. Your private cloud.**
 
-PocketNode by **SimGamelabs** turns an Android phone into a personal cloud file server with a full browser workspace accessible over trusted Wi-Fi or globally over the internet via a **Cloudflare Tunnel** HTTPS domain.
+PocketNode by **SimGamelabs** turns an Android phone into a personal cloud file server with a browser workspace, on your Wi-Fi or from anywhere through your own VPS at `https://<VPS IP>`. No domain, Cloudflare, Tailscale or router port forwarding.
 
-## Current Release: v0.4.0
+## PocketNode Global (0.5.0)
 
-### Highlights
-- **Full responsive web workspace served by your phone:** Midnight, Deep Ocean, Soft Paper, and Graphite themes; sidebar filtering (All, Folders, Images, Videos, Audio, Documents, Archives); Grid/List toggle; search (`Ctrl+K`) and sorting; breadcrumbs.
-- **Real file management:** create folders, rename, move between folders, delete with confirmation, bulk actions, drag-and-drop multi-file chunked uploads (up to 8 GiB) with live progress bar and cancel.
-- **Safe in-browser preview & streaming:** preview images, plain text/markdown/JSON/CSV, PDFs, audio, and video with HTTP `206` byte-range seeking — while strictly blocking HTML/SVG/JS inline execution.
-- **Global HTTPS access ready:** save your exact `https://` custom domain (or `trycloudflare.com` quick tunnel URL) in the Android app. Requests through that hostname are strictly validated by Host/Origin checks and receive `Secure; HttpOnly; SameSite=Strict` session cookies.
-- **One-command tunnel launcher kit:** `deploy/cloudflare-tunnel/` includes `docker-compose.yml`, `.env.example`, `config.yml.example`, `start-tunnel.sh`, and `start-tunnel.ps1`.
-- **Hardened security:** salted PBKDF2-HMAC-SHA256 password verifier (210,000 iterations), CSRF/Origin/`Sec-Fetch-Site` enforcement, bounded login rate limiting, cookie clearing on logout, and **Sign out all devices** (`/api/sessions/revoke`).
-- **Polished Android app:** adaptive launcher icon, setup checklist, **Copy link** & **Open web** buttons, Android 13+ notification permission flow, and a persistent foreground notification with a **Stop hosting** action.
+- Browse, upload, download, preview and stream (with seeking), create, rename, move and delete.
+- Your phone dials out to a small gateway on your VPS over pinned TLS, so it works behind CGNAT and on mobile data.
+- Device pairing, separate website login, CSRF protection, rate limiting, session revocation and an activity log.
+- Connection, transfer and storage status in the dashboard.
 
-## Quick Start
+## Quick start
 
-1. Download and install the APK from [GitHub Releases](https://github.com/Aasimabdul/Pocketnode/releases).
-2. Open PocketNode on your Android phone:
-   - Tap **Choose** to select the folder to share (via Storage Access Framework).
-   - Tap **Set up** to create a username and strong 12+ character password.
-   - *(Optional for global internet access)* Enter your HTTPS tunnel domain under **Global HTTPS Access** and tap **Save domain**.
-3. Tap **Start hosting**.
-4. Open the displayed link in any browser (same Wi-Fi `http://PHONE_IP:8080`, or your HTTPS tunnel domain from anywhere in the world) and sign in.
+1. On an Ubuntu 24.04+ VPS: `sudo ./deployment/install.sh YOUR-VPS-IP you@example.com`. It prints a pairing code.
+2. In the app: choose a folder, set the website login, paste the code under **Global access**, tap **Start hosting**.
+3. Open `https://YOUR-VPS-IP`.
 
-For step-by-step global internet setup (custom domain, quick test tunnel, Docker Compose, or Termux), see [deploy/cloudflare-tunnel/README.md](deploy/cloudflare-tunnel/README.md).
+Full guide, API, security model and test coverage: [docs/GLOBAL.md](docs/GLOBAL.md).
 
-## Security & Limitations
+## Security and limitations
 
-- **Do not port-forward port 8080** on your router. Use Cloudflare Tunnel (or a trusted VPN) for global internet access.
-- HTTPS terminates at Cloudflare's edge; the connector-to-phone leg is plain HTTP on your local network (not end-to-end encrypted).
-- When running in local Wi-Fi HTTP mode (no HTTPS domain), session cookies are not marked `Secure` — use only on a trusted network.
-- Moving files depends on your Android Storage Access Framework provider.
-- Uploads are capped at 8 GiB and require sufficient free phone storage.
+- Do not port-forward port 8080.
+- TLS ends on your VPS, so this is not end-to-end encrypted.
+- Local Wi-Fi mode is plain HTTP; use it only on a trusted network.
+- Uploads are capped at 8 GiB and need free phone storage.
 
 ## Build & Test
 
@@ -47,7 +38,7 @@ Optional signed release builds use `POCKETNODE_KEYSTORE_PATH`, `POCKETNODE_KEYST
 
 ## Documentation
 
-- [Global HTTPS setup (Cloudflare Tunnel)](deploy/cloudflare-tunnel/README.md)
+- [PocketNode Global: install, API, security](docs/GLOBAL.md)
 - [Release notes v0.4.0](docs/RELEASE_NOTES_v0.4.0.md)
 - [Release status](docs/SECURE_CLOUD_STATUS.md)
 - [Architecture](docs/ARCHITECTURE.md)
