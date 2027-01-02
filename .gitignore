@@ -13,3 +13,4 @@ Thumbs.db
 *.pem
 credentials*.json
 release-artifact/
+tests/out/

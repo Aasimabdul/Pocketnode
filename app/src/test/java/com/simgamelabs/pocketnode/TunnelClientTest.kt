@@ -44,7 +44,7 @@ class TunnelClientTest {
     @Test
     fun servesRequestsThroughRealGatewayAndReconnects() {
         assumeTrue("gateway binary not provided", binary.isNotEmpty())
-        val data = File.createTempFile("pn", "").apply { delete(); mkdirs() }
+        val data = File.createTempFile("pocketnode", "").apply { delete(); mkdirs() }
         val tunnelPort = freePort()
         val webPort = freePort()
         val adminPort = freePort()
@@ -85,7 +85,7 @@ class TunnelClientTest {
     @Test
     fun refusesAGatewayWithTheWrongCertificate() {
         assumeTrue("gateway binary not provided", binary.isNotEmpty())
-        val data = File.createTempFile("pn", "").apply { delete(); mkdirs() }
+        val data = File.createTempFile("pocketnode", "").apply { delete(); mkdirs() }
         val tunnelPort = freePort()
         val pairOutput = ProcessBuilder(binary, "pair", "-data", data.path, "-public-host", "127.0.0.1", "-tunnel-port", "$tunnelPort")
             .start().inputStream.bufferedReader().readText()
