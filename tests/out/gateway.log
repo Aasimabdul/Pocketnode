@@ -86,3 +86,91 @@
 2027/01/02 03:26:50 127.0.0.1 GET / 503 0s
 2027/01/02 03:27:13 proxy: GET /api/me: phone is offline
 2027/01/02 03:27:13 127.0.0.1 GET /api/me 503 0s
+2027/01/02 03:31:28 tunnel listening on :8443, web on 127.0.0.1:9000
+2027/01/02 03:34:10 proxy: GET /api/files: phone is offline
+2027/01/02 03:34:10 127.0.0.1 GET /api/files 503 0s
+2027/01/02 03:34:10 proxy: POST /api/login: phone is offline
+2027/01/02 03:34:10 127.0.0.1 POST /api/login 503 0s
+2027/01/02 03:34:10 proxy: POST /api/login: phone is offline
+2027/01/02 03:34:10 127.0.0.1 POST /api/login 503 0s
+2027/01/02 03:34:10 proxy: GET /api/files: phone is offline
+2027/01/02 03:34:10 127.0.0.1 GET /api/files 503 0s
+2027/01/02 03:34:10 proxy: GET /api/download: phone is offline
+2027/01/02 03:34:10 127.0.0.1 GET /api/download 503 0s
+2027/01/02 03:34:10 proxy: GET /api/download: phone is offline
+2027/01/02 03:34:10 127.0.0.1 GET /api/download 503 0s
+2027/01/02 03:34:10 proxy: GET /api/download: phone is offline
+2027/01/02 03:34:10 127.0.0.1 GET /api/download 503 0s
+2027/01/02 03:34:10 proxy: POST /api/delete: phone is offline
+2027/01/02 03:34:10 127.0.0.1 POST /api/delete 503 0s
+2027/01/02 03:34:10 proxy: GET /api/files: phone is offline
+2027/01/02 03:34:10 127.0.0.1 GET /api/files 503 0s
+2027/01/02 03:34:10 proxy: GET /api/files: phone is offline
+2027/01/02 03:34:10 127.0.0.1 GET /api/files 503 0s
+2027/01/02 03:34:10 proxy: GET /api/download: phone is offline
+2027/01/02 03:34:10 127.0.0.1 GET /api/download 503 0s
+2027/01/02 03:34:10 proxy: POST /api/folders: phone is offline
+2027/01/02 03:34:10 127.0.0.1 POST /api/folders 503 0s
+2027/01/02 03:34:10 proxy: POST /api/upload/start: phone is offline
+2027/01/02 03:34:10 127.0.0.1 POST /api/upload/start 503 0s
+2027/01/02 03:34:11 proxy: POST /api/upload/chunk: phone is offline
+2027/01/02 03:34:11 127.0.0.1 POST /api/upload/chunk 503 0s
+2027/01/02 03:34:11 proxy: POST /api/upload/chunk: phone is offline
+2027/01/02 03:34:11 127.0.0.1 POST /api/upload/chunk 503 0s
+2027/01/02 03:34:11 proxy: POST /api/upload/chunk: phone is offline
+2027/01/02 03:34:11 127.0.0.1 POST /api/upload/chunk 503 0s
+2027/01/02 03:34:11 proxy: POST /api/upload/chunk: phone is offline
+2027/01/02 03:34:11 127.0.0.1 POST /api/upload/chunk 503 0s
+2027/01/02 03:34:11 proxy: POST /api/upload/chunk: phone is offline
+2027/01/02 03:34:11 127.0.0.1 POST /api/upload/chunk 503 0s
+2027/01/02 03:34:11 proxy: POST /api/upload/chunk: phone is offline
+2027/01/02 03:34:11 127.0.0.1 POST /api/upload/chunk 503 0s
+2027/01/02 03:34:11 proxy: POST /api/upload/chunk: phone is offline
+2027/01/02 03:34:11 127.0.0.1 POST /api/upload/chunk 503 0s
+2027/01/02 03:34:11 proxy: POST /api/upload/chunk: phone is offline
+2027/01/02 03:34:11 127.0.0.1 POST /api/upload/chunk 503 0s
+2027/01/02 03:34:11 proxy: POST /api/upload/chunk: phone is offline
+2027/01/02 03:34:11 127.0.0.1 POST /api/upload/chunk 503 0s
+2027/01/02 03:34:11 proxy: POST /api/upload/chunk: phone is offline
+2027/01/02 03:34:11 127.0.0.1 POST /api/upload/chunk 503 0s
+2027/01/02 03:34:11 proxy: POST /api/upload/chunk: phone is offline
+2027/01/02 03:34:11 127.0.0.1 POST /api/upload/chunk 503 0s
+2027/01/02 03:34:11 proxy: POST /api/upload/chunk: phone is offline
+2027/01/02 03:34:11 127.0.0.1 POST /api/upload/chunk 503 0s
+2027/01/02 03:34:11 proxy: POST /api/upload/chunk: phone is offline
+2027/01/02 03:34:11 127.0.0.1 POST /api/upload/chunk 503 0s
+2027/01/02 03:34:11 proxy: POST /api/upload/chunk: phone is offline
+2027/01/02 03:34:11 127.0.0.1 POST /api/upload/chunk 503 0s
+2027/01/02 03:34:11 proxy: POST /api/upload/chunk: phone is offline
+2027/01/02 03:34:11 127.0.0.1 POST /api/upload/chunk 503 0s
+2027/01/02 03:34:11 proxy: POST /api/upload/chunk: phone is offline
+2027/01/02 03:34:11 127.0.0.1 POST /api/upload/chunk 503 0s
+2027/01/02 03:34:11 proxy: POST /api/upload/chunk: phone is offline
+2027/01/02 03:34:11 127.0.0.1 POST /api/upload/chunk 503 0s
+2027/01/02 03:34:11 proxy: POST /api/upload/chunk: phone is offline
+2027/01/02 03:34:11 127.0.0.1 POST /api/upload/chunk 503 0s
+2027/01/02 03:34:11 proxy: POST /api/upload/chunk: phone is offline
+2027/01/02 03:34:11 127.0.0.1 POST /api/upload/chunk 503 0s
+2027/01/02 03:34:11 proxy: POST /api/upload/chunk: phone is offline
+2027/01/02 03:34:11 127.0.0.1 POST /api/upload/chunk 503 0s
+2027/01/02 03:34:11 proxy: POST /api/upload/finish: phone is offline
+2027/01/02 03:34:11 127.0.0.1 POST /api/upload/finish 503 0s
+2027/01/02 03:34:11 proxy: GET /api/files: phone is offline
+2027/01/02 03:34:11 127.0.0.1 GET /api/files 503 0s
+2027/01/02 03:34:11 proxy: GET /api/download: phone is offline
+2027/01/02 03:34:11 127.0.0.1 GET /api/download 503 0s
+2027/01/02 03:34:31 proxy: GET /api/files: phone is offline
+2027/01/02 03:34:31 127.0.0.1 GET /api/files 503 0s
+2027/01/02 03:34:36 tunnel listening on :8443, web on 127.0.0.1:9000
+2027/01/02 03:35:36 proxy: GET /api/me: phone is offline
+2027/01/02 03:35:36 127.0.0.1 GET /api/me 503 0s
+2027/01/02 03:35:36 proxy: GET /api/info: phone is offline
+2027/01/02 03:35:36 127.0.0.1 GET /api/info 503 0s
+2027/01/02 03:35:37 proxy: GET /: phone is offline
+2027/01/02 03:35:37 127.0.0.1 GET / 503 0s
+2027/01/02 03:35:47 proxy: GET /: phone is offline
+2027/01/02 03:35:47 127.0.0.1 GET / 503 0s
+2027/01/02 03:35:57 proxy: GET /: phone is offline
+2027/01/02 03:35:57 127.0.0.1 GET / 503 0s
+2027/01/02 03:36:20 proxy: GET /api/me: phone is offline
+2027/01/02 03:36:20 127.0.0.1 GET /api/me 503 0s

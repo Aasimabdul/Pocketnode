@@ -14,8 +14,8 @@ FAIL foreign origin refused: expected '403' got '503'
 FAIL spoofed gateway header is replaced: expected '200' got '503'
 FAIL traversal refused: expected '400' got '503'
 FAIL create folder: expected '1' got '0'
-20 MB upload seconds: .223717407
-FAIL 20 MB upload and download match: expected 'e4b8681d151ce66ac945e8867c20c7dae3422aa6cda6cfd103d02ddd61409253  -' got 'a15840ad55645fad59c75479607b8c16532c6ce8cac56a7c900cacbdfaa5248d  -'
+20 MB upload seconds: .222873684
+FAIL 20 MB upload and download match: expected 'fbfcc507c8f00c730fd40126870325c9f84b7239844b40f40550fc1bab47c9f8  -' got 'a15840ad55645fad59c75479607b8c16532c6ce8cac56a7c900cacbdfaa5248d  -'
 FAIL works with screen off: expected '200' got '503'
 PASS gateway down gives error
 FAIL phone reconnects after gateway restart: expected '200' got '503'
