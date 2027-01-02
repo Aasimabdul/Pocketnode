@@ -1,28 +1,25 @@
 nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
 nginx: configuration file /etc/nginx/nginx.conf test is successful
 PASS nginx config
-FAIL phone connected to gateway: expected '"deviceOnline":true' got ''
-FAIL unauthenticated list refused: expected '401' got '503'
-FAIL wrong password refused: expected '401' got '503'
-FAIL secure cookie: expected '1' got '0'
-FAIL list shows phone file: expected 'hello.txt' got ''
-FAIL download: expected 'hello-from-phone' got '{"error":"Phone is offline. Check that PocketNode is running."}'
-FAIL range request: expected 'hello' got '{"error":"Phone is offline. Check that PocketNode is running."}'
-FAIL range status: expected '206' got '503'
-FAIL change without CSRF refused: expected '403' got '503'
-FAIL foreign origin refused: expected '403' got '503'
-FAIL spoofed gateway header is replaced: expected '200' got '503'
-FAIL traversal refused: expected '400' got '503'
-FAIL create folder: expected '1' got '0'
-20 MB upload seconds: .222873684
-FAIL 20 MB upload and download match: expected 'fbfcc507c8f00c730fd40126870325c9f84b7239844b40f40550fc1bab47c9f8  -' got 'a15840ad55645fad59c75479607b8c16532c6ce8cac56a7c900cacbdfaa5248d  -'
-FAIL works with screen off: expected '200' got '503'
+PASS phone connected to gateway
+PASS unauthenticated list refused
+PASS wrong password refused
+PASS secure cookie
+PASS list shows phone file
+PASS download
+PASS range request
+PASS range status
+PASS change without CSRF refused
+PASS foreign origin refused
+PASS spoofed gateway header is replaced
+PASS traversal refused
+PASS create folder
+20 MB upload seconds: 12.772128303
+PASS 20 MB upload and download match
+PASS works with screen off
 PASS gateway down gives error
-FAIL phone reconnects after gateway restart: expected '200' got '503'
-info: {"error":"Phone is offline. Check that PocketNode is running."}
-ui FAIL page.fill: Timeout 30000ms exceeded.
-Call log:
-  - waiting for locator('#username')
-
+PASS phone reconnects after gateway restart
+info: {"username":"owner","version":"0.5.0","mode":"https","publicOrigin":"https:\/\/10.0.2.2","rootId":"primary:Documents\/pnshare","freeBytes":4913782784,"totalBytes":6228115456,"activeSessions":1,"uptimeMs":64097,"network":"Wi-Fi","bytesSent":20000027,"bytesReceived":20000000,"yourIp":"127.0.0.1","tunnel":{"paired":true,"state":"ONLINE","connectedSince":1798861411373,"reconnects":3,"lastError":""}}
+ui folder PASS
 PASS stop hosting goes offline
-failed=1
+failed=0
