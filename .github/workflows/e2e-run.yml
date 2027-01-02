@@ -31,4 +31,14 @@ jobs:
       - if: always()
         run: |
           git config user.name ci && git config user.email ci@example.com
-          git add -f tests/out && git commit -qm results && git push -q
+          git add -f tests/out && git commit -qm results && for i in 1 2 3 4 5; do git pull -q --rebase && git push -q && break; sleep 20; done
+  installer:
+    runs-on: ubuntu-24.04
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - run: mkdir -p tests/out; set -o pipefail; bash tests/install-test.sh 2>&1 | tee tests/out/install.txt
+      - if: always()
+        run: |
+          git config user.name ci && git config user.email ci@example.com
+          git add -f tests/out/install.txt && git commit -qm install && for i in 1 2 3 4 5; do git pull -q --rebase && git push -q && break; sleep 20; done
