@@ -1,0 +1,156 @@
+++ dirname tests/install-test.sh
++ cd tests/..
++ IP=203.0.113.10
++ sudo env CERTBOT=/home/runner/work/Pocketnode/Pocketnode/tests/fake-certbot.sh ./deployment/install.sh 203.0.113.10 ci@example.com
+==> Packages
+Get:1 file:/etc/apt/apt-mirrors.txt Mirrorlist [144 B]
+Get:6 https://packages.microsoft.com/ubuntu/24.04/prod noble InRelease [3600 B]
+Hit:2 http://azure.archive.ubuntu.com/ubuntu noble InRelease
+Get:3 http://azure.archive.ubuntu.com/ubuntu noble-updates InRelease [126 kB]
+Get:4 http://azure.archive.ubuntu.com/ubuntu noble-backports InRelease [126 kB]
+Get:5 http://azure.archive.ubuntu.com/ubuntu noble-security InRelease [126 kB]
+Get:7 https://packages.microsoft.com/ubuntu/24.04/prod noble/main armhf Packages [12.7 kB]
+Get:8 https://packages.microsoft.com/ubuntu/24.04/prod noble/main arm64 Packages [962 kB]
+Get:9 https://packages.microsoft.com/ubuntu/24.04/prod noble/main amd64 Packages [1040 kB]
+Get:10 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages [1598 kB]
+Get:11 http://azure.archive.ubuntu.com/ubuntu noble-updates/main Translation-en [336 kB]
+Get:12 http://azure.archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages [1762 kB]
+Get:13 http://azure.archive.ubuntu.com/ubuntu noble-updates/universe Translation-en [366 kB]
+Get:14 http://azure.archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages [2153 kB]
+Get:15 http://azure.archive.ubuntu.com/ubuntu noble-updates/restricted Translation-en [488 kB]
+Get:16 http://azure.archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages [50.9 kB]
+Get:17 http://azure.archive.ubuntu.com/ubuntu noble-updates/multiverse Translation-en [15.2 kB]
+Get:18 http://azure.archive.ubuntu.com/ubuntu noble-backports/main amd64 Packages [64.9 kB]
+Get:19 http://azure.archive.ubuntu.com/ubuntu noble-backports/universe amd64 Packages [34.8 kB]
+Get:20 http://azure.archive.ubuntu.com/ubuntu noble-security/main amd64 Packages [1350 kB]
+Get:21 http://azure.archive.ubuntu.com/ubuntu noble-security/main Translation-en [265 kB]
+Get:22 http://azure.archive.ubuntu.com/ubuntu noble-security/universe amd64 Packages [1300 kB]
+Get:23 http://azure.archive.ubuntu.com/ubuntu noble-security/universe Translation-en [278 kB]
+Get:24 http://azure.archive.ubuntu.com/ubuntu noble-security/restricted amd64 Packages [2043 kB]
+Get:25 http://azure.archive.ubuntu.com/ubuntu noble-security/restricted Translation-en [467 kB]
+Get:26 http://azure.archive.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages [46.0 kB]
+Get:27 http://azure.archive.ubuntu.com/ubuntu noble-security/multiverse Translation-en [13.3 kB]
+Fetched 15.0 MB in 1s (12.2 MB/s)
+Reading package lists...
+Reading package lists...
+Building dependency tree...
+Reading state information...
+ufw is already the newest version (0.36.2-6).
+ufw set to manually installed.
+snapd is already the newest version (2.78+ubuntu24.04).
+snapd set to manually installed.
+The following additional packages will be installed:
+  golang-1.22-go golang-1.22-src golang-src nginx-common
+Suggested packages:
+  bzr | brz subversion fcgiwrap nginx-doc
+The following NEW packages will be installed:
+  golang-1.22-go golang-1.22-src golang-go golang-src
+The following packages will be upgraded:
+  nginx nginx-common
+2 upgraded, 4 newly installed, 0 to remove and 257 not upgraded.
+Need to get 46.3 MB of archives.
+After this operation, 228 MB of additional disk space will be used.
+Get:1 file:/etc/apt/apt-mirrors.txt Mirrorlist [144 B]
+Get:2 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 golang-1.22-src all 1.22.2-2ubuntu0.5 [19.7 MB]
+Get:3 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 golang-1.22-go amd64 1.22.2-2ubuntu0.5 [26.0 MB]
+Get:4 http://azure.archive.ubuntu.com/ubuntu noble/main amd64 golang-src all 2:1.22~2build1 [5078 B]
+Get:5 http://azure.archive.ubuntu.com/ubuntu noble/main amd64 golang-go amd64 2:1.22~2build1 [43.9 kB]
+Get:6 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 nginx amd64 1.24.0-2ubuntu7.23 [526 kB]
+Get:7 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 nginx-common all 1.24.0-2ubuntu7.23 [46.4 kB]
+Preconfiguring packages ...
+Fetched 46.3 MB in 1s (48.2 MB/s)
+Selecting previously unselected package golang-1.22-src.
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 217194 files and directories currently installed.)
+Preparing to unpack .../0-golang-1.22-src_1.22.2-2ubuntu0.5_all.deb ...
+Unpacking golang-1.22-src (1.22.2-2ubuntu0.5) ...
+Selecting previously unselected package golang-1.22-go.
+Preparing to unpack .../1-golang-1.22-go_1.22.2-2ubuntu0.5_amd64.deb ...
+Unpacking golang-1.22-go (1.22.2-2ubuntu0.5) ...
+Selecting previously unselected package golang-src.
+Preparing to unpack .../2-golang-src_2%3a1.22~2build1_all.deb ...
+Unpacking golang-src (2:1.22~2build1) ...
+Selecting previously unselected package golang-go:amd64.
+Preparing to unpack .../3-golang-go_2%3a1.22~2build1_amd64.deb ...
+Unpacking golang-go:amd64 (2:1.22~2build1) ...
+Preparing to unpack .../4-nginx_1.24.0-2ubuntu7.23_amd64.deb ...
+Unpacking nginx (1.24.0-2ubuntu7.23) over (1.24.0-2ubuntu7.21) ...
+Preparing to unpack .../5-nginx-common_1.24.0-2ubuntu7.23_all.deb ...
+Unpacking nginx-common (1.24.0-2ubuntu7.23) over (1.24.0-2ubuntu7.21) ...
+Setting up nginx-common (1.24.0-2ubuntu7.23) ...
+nginx.service is a disabled or a static unit not running, not starting it.
+Setting up golang-1.22-src (1.22.2-2ubuntu0.5) ...
+Setting up golang-src (2:1.22~2build1) ...
+Setting up nginx (1.24.0-2ubuntu7.23) ...
+Setting up golang-1.22-go (1.22.2-2ubuntu0.5) ...
+Setting up golang-go:amd64 (2:1.22~2build1) ...
+Processing triggers for man-db (2.12.0-4build2) ...
+Not building database; man-db/auto-update is not 'true'.
+Processing triggers for ufw (0.36.2-6) ...
+
+Running kernel seems to be up-to-date.
+
+No services need to be restarted.
+
+No containers need to be restarted.
+
+No user sessions are running outdated binaries.
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+==> Gateway
+Tunnel certificate fingerprint (SHA-256): 29ed580d1668dafcf8bd54fe520983d7dd411dacc62adf919590133c61a1974a
+Created symlink /etc/systemd/system/multi-user.target.wants/pocketnode-gateway.service → /etc/systemd/system/pocketnode-gateway.service.
+==> Firewall
+Rules updated
+Rules updated (v6)
+Rules updated
+Rules updated (v6)
+Rules updated
+Rules updated (v6)
+Rules updated
+Rules updated (v6)
+Firewall is active and enabled on system startup
+==> Nginx and certificate
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+Synchronizing state of nginx.service with SysV service script with /usr/lib/systemd/systemd-sysv-install.
+Executing: /usr/lib/systemd/systemd-sysv-install enable nginx
+Created symlink /etc/systemd/system/multi-user.target.wants/nginx.service → /usr/lib/systemd/system/nginx.service.
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+
+==> Done. Browser address: https://203.0.113.10
+    Also open ports 80, 443 and 8443 in your VPS provider's firewall.
+    The certificate lasts 6 days and renews automatically; check with: sudo certbot renew --dry-run
+
+Paste this pairing code into PocketNode on the phone (keep it secret):
+
+pocketnode://203.0.113.10:8443?id=c02e68d6f91e9a60&key=3456b8cc9ee7bfb46318efcfea882a6b41269468c0e235d9cad32781b211cc70&fp=29ed580d1668dafcf8bd54fe520983d7dd411dacc62adf919590133c61a1974a
+
+Pairing again replaces this code and disconnects the old device.
++ sleep 2
++ systemctl is-active pocketnode-gateway nginx
+active
+active
++ curl -sf 127.0.0.1:9000/gateway/health
+{"deviceOnline":false,"ok":true}
++ curl -sk -H 'Host: 203.0.113.10' https://127.0.0.1/
++ grep 'Phone is offline'
+<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="10"><title>PocketNode offline</title><body style="font:16px system-ui;background:#0b1020;color:#edf3ff;padding:10vh 24px;text-align:center"><h1>Phone is offline</h1><p>The VPS is working, but your phone is not connected. Start hosting in PocketNode. This page retries on its own.</p>
+++ curl -sk -o /dev/null -w '%{http_code}' -H 'Host: 203.0.113.10' https://127.0.0.1/api/me
++ test 503 = 503
++ pocketnode-gateway status
+{
+  "activeTunnels": 0,
+  "deviceOnline": false,
+  "requests": 2,
+  "uptimeSeconds": 3
+}
++ sudo ufw status
++ grep -E '443|8443'
+443/tcp                    ALLOW       Anywhere                  
+8443/tcp                   ALLOW       Anywhere                  
+443/tcp (v6)               ALLOW       Anywhere (v6)             
+8443/tcp (v6)              ALLOW       Anywhere (v6)             
++ echo
++ openssl s_client -connect 127.0.0.1:8443
++ grep -q pocketnode-tunnel
