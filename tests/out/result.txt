@@ -14,12 +14,12 @@ PASS foreign origin refused
 PASS spoofed gateway header is replaced
 PASS traversal refused
 PASS create folder
-20 MB upload seconds: 12.772128303
+20 MB upload seconds: 14.012224358
 PASS 20 MB upload and download match
 PASS works with screen off
 PASS gateway down gives error
 PASS phone reconnects after gateway restart
-info: {"username":"owner","version":"0.5.0","mode":"https","publicOrigin":"https:\/\/10.0.2.2","rootId":"primary:Documents\/pnshare","freeBytes":4913782784,"totalBytes":6228115456,"activeSessions":1,"uptimeMs":64097,"network":"Wi-Fi","bytesSent":20000027,"bytesReceived":20000000,"yourIp":"127.0.0.1","tunnel":{"paired":true,"state":"ONLINE","connectedSince":1798861411373,"reconnects":3,"lastError":""}}
+info: {"username":"owner","version":"0.5.0","mode":"https","publicOrigin":"https:\/\/10.0.2.2","rootId":"primary:Documents\/pnshare","freeBytes":4916297728,"totalBytes":6228115456,"activeSessions":1,"uptimeMs":67654,"network":"Wi-Fi","bytesSent":20000027,"bytesReceived":20000000,"yourIp":"127.0.0.1","tunnel":{"paired":true,"state":"ONLINE","connectedSince":1798896521071,"reconnects":3,"lastError":""}}
 ui folder PASS
 PASS stop hosting goes offline
 failed=0

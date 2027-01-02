@@ -230,3 +230,59 @@
 2027/01/02 03:43:44 tunnel: phone 8186dec6ec09cd68 disconnected
 2027/01/02 03:43:52 proxy: GET /api/me: phone is offline
 2027/01/02 03:43:52 127.0.0.1 GET /api/me 503 0s
+2027/01/02 13:25:22 tunnel listening on :8443, web on 127.0.0.1:9000
+2027/01/02 13:27:36 tunnel: phone 445ab21eb73c7f22 connected from 127.0.0.1
+2027/01/02 13:27:48 127.0.0.1 GET /api/files 401 523ms
+2027/01/02 13:27:49 127.0.0.1 POST /api/login 401 1.6s
+2027/01/02 13:27:51 127.0.0.1 POST /api/login 200 1.584s
+2027/01/02 13:27:51 127.0.0.1 GET /api/files 200 9ms
+2027/01/02 13:27:51 127.0.0.1 GET /api/download 200 23ms
+2027/01/02 13:27:51 127.0.0.1 GET /api/download 206 53ms
+2027/01/02 13:27:51 127.0.0.1 GET /api/download 206 50ms
+2027/01/02 13:27:52 127.0.0.1 POST /api/delete 403 509ms
+2027/01/02 13:27:52 127.0.0.1 GET /api/files 403 3ms
+2027/01/02 13:27:52 127.0.0.1 GET /api/files 200 49ms
+2027/01/02 13:27:52 127.0.0.1 GET /api/download 400 3ms
+2027/01/02 13:27:52 127.0.0.1 POST /api/folders 201 533ms
+2027/01/02 13:27:53 127.0.0.1 POST /api/upload/start 201 511ms
+2027/01/02 13:27:54 127.0.0.1 POST /api/upload/chunk 200 682ms
+2027/01/02 13:27:54 127.0.0.1 POST /api/upload/chunk 200 654ms
+2027/01/02 13:27:55 127.0.0.1 POST /api/upload/chunk 200 644ms
+2027/01/02 13:27:56 127.0.0.1 POST /api/upload/chunk 200 655ms
+2027/01/02 13:27:56 127.0.0.1 POST /api/upload/chunk 200 581ms
+2027/01/02 13:27:57 127.0.0.1 POST /api/upload/chunk 200 657ms
+2027/01/02 13:27:58 127.0.0.1 POST /api/upload/chunk 200 636ms
+2027/01/02 13:27:58 127.0.0.1 POST /api/upload/chunk 200 648ms
+2027/01/02 13:27:59 127.0.0.1 POST /api/upload/chunk 200 651ms
+2027/01/02 13:27:59 127.0.0.1 POST /api/upload/chunk 200 647ms
+2027/01/02 13:28:00 127.0.0.1 POST /api/upload/chunk 200 649ms
+2027/01/02 13:28:01 127.0.0.1 POST /api/upload/chunk 200 646ms
+2027/01/02 13:28:01 127.0.0.1 POST /api/upload/chunk 200 657ms
+2027/01/02 13:28:02 127.0.0.1 POST /api/upload/chunk 200 640ms
+2027/01/02 13:28:03 127.0.0.1 POST /api/upload/chunk 200 652ms
+2027/01/02 13:28:03 127.0.0.1 POST /api/upload/chunk 200 648ms
+2027/01/02 13:28:04 127.0.0.1 POST /api/upload/chunk 200 656ms
+2027/01/02 13:28:05 127.0.0.1 POST /api/upload/chunk 200 652ms
+2027/01/02 13:28:05 127.0.0.1 POST /api/upload/chunk 200 660ms
+2027/01/02 13:28:06 127.0.0.1 POST /api/upload/chunk 200 520ms
+2027/01/02 13:28:07 127.0.0.1 POST /api/upload/finish 201 899ms
+2027/01/02 13:28:07 127.0.0.1 GET /api/files 200 513ms
+2027/01/02 13:28:11 127.0.0.1 GET /api/download 200 3.596s
+2027/01/02 13:28:32 127.0.0.1 GET /api/files 200 514ms
+2027/01/02 13:28:37 tunnel listening on :8443, web on 127.0.0.1:9000
+2027/01/02 13:28:41 tunnel: phone 445ab21eb73c7f22 connected from 127.0.0.1
+2027/01/02 13:28:43 127.0.0.1 GET /api/me 200 508ms
+2027/01/02 13:28:43 127.0.0.1 GET /api/info 200 45ms
+2027/01/02 13:28:44 127.0.0.1 GET / 200 32ms
+2027/01/02 13:28:44 127.0.0.1 GET /api/health 200 51ms
+2027/01/02 13:28:44 127.0.0.1 GET /api/me 401 48ms
+2027/01/02 13:28:46 127.0.0.1 POST /api/login 200 1.594s
+2027/01/02 13:28:46 127.0.0.1 GET /api/info 200 4ms
+2027/01/02 13:28:46 127.0.0.1 GET /api/files 200 51ms
+2027/01/02 13:28:46 127.0.0.1 GET /api/info 200 5ms
+2027/01/02 13:28:46 127.0.0.1 GET /api/audit 200 47ms
+2027/01/02 13:28:47 127.0.0.1 POST /api/folders 201 520ms
+2027/01/02 13:28:47 127.0.0.1 GET /api/files 200 16ms
+2027/01/02 13:28:55 tunnel: phone 445ab21eb73c7f22 disconnected
+2027/01/02 13:29:03 proxy: GET /api/me: phone is offline
+2027/01/02 13:29:03 127.0.0.1 GET /api/me 503 0s
